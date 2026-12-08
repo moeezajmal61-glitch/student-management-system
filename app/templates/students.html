@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Students · Student Management System{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>All students</h1>
+    <p class="muted">{{ students | length }} record{{ '' if students | length == 1 else 's' }}{% if q %} matching “{{ q }}”{% endif %}</p>
+  </div>
+  <a href="{{ url_for('main.add_student') }}" class="btn btn-primary">+ Add student</a>
+</header>
+
+<form method="get" class="search">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search by name, roll number, email or program">
+  <button type="submit" class="btn">Search</button>
+  {% if q %}<a href="{{ url_for('main.list_students') }}" class="btn btn-ghost">Clear</a>{% endif %}
+</form>
+
+<section class="card card-flush">
+  {% if students %}
+    <table class="table">
+      <thead>
+        <tr><th>Roll no.</th><th>Name</th><th>Email</th><th>Phone</th><th>Program</th><th>Sem.</th><th class="right">Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+          <tr>
+            <td class="mono">{{ s.roll_no }}</td>
+            <td>{{ s.name }}</td>
+            <td>{{ s.email }}</td>
+            <td>{{ s.phone or '—' }}</td>
+            <td>{{ s.program }}</td>
+            <td>{{ s.semester }}</td>
+            <td class="right actions">
+              <a href="{{ url_for('main.edit_student', student_id=s.id) }}" class="btn btn-small">Edit</a>
+              <form method="post" action="{{ url_for('main.delete_student', student_id=s.id) }}"
+                    onsubmit='return confirm({{ ("Delete " ~ s.name ~ " (" ~ s.roll_no ~ ")?") | tojson }});'>
+                <button type="submit" class="btn btn-small btn-danger">Delete</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty">{% if q %}No student matches “{{ q }}”.{% else %}No students yet.{% endif %}</p>
+  {% endif %}
+</section>
+{% endblock %}

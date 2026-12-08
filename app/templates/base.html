@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Student Management System{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% if session.get('admin') %}
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">SMS</span>
+        <span class="brand-name">Student<br>Management</span>
+      </div>
+      <nav>
+        <a href="{{ url_for('main.dashboard') }}" class="{{ 'active' if request.endpoint == 'main.dashboard' }}">Dashboard</a>
+        <a href="{{ url_for('main.list_students') }}" class="{{ 'active' if request.endpoint in ['main.list_students', 'main.edit_student'] }}">All Students</a>
+        <a href="{{ url_for('main.add_student') }}" class="{{ 'active' if request.endpoint == 'main.add_student' }}">Add Student</a>
+      </nav>
+      <div class="sidebar-foot">
+        <span>Signed in as <strong>{{ session.get('admin') }}</strong></span>
+        <a href="{{ url_for('main.logout') }}" class="logout">Log out</a>
+      </div>
+    </aside>
+    <main class="content">
+      {% include '_flash.html' %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+{% else %}
+  {% block public %}{% endblock %}
+{% endif %}
+</body>
+</html>

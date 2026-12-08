@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard · Student Management System{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Dashboard</h1>
+    <p class="muted">Overview of all student records.</p>
+  </div>
+  <a href="{{ url_for('main.add_student') }}" class="btn btn-primary">+ Add student</a>
+</header>
+
+<section class="stats">
+  <div class="stat">
+    <span class="stat-label">Total students</span>
+    <span class="stat-value">{{ total }}</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">Programs</span>
+    <span class="stat-value">{{ program_count }}</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">Largest program</span>
+    <span class="stat-value stat-text">{{ by_program[0][0] if by_program else '—' }}</span>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Recently added</h2>
+    {% if recent %}
+      <table class="table">
+        <thead><tr><th>Roll no.</th><th>Name</th><th>Program</th></tr></thead>
+        <tbody>
+          {% for s in recent %}
+            <tr><td class="mono">{{ s.roll_no }}</td><td>{{ s.name }}</td><td>{{ s.program }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="empty">No students yet. <a href="{{ url_for('main.add_student') }}">Add the first one</a>.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Students per program</h2>
+    {% if by_program %}
+      <ul class="bars">
+        {% for program, count in by_program %}
+          <li>
+            <div class="bar-row"><span>{{ program }}</span><strong>{{ count }}</strong></div>
+            <div class="bar"><span style="width: {{ (count / total * 100) | round(0) }}%"></span></div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">Nothing to show yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

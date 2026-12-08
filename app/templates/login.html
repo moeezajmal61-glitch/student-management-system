@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Admin Login · Student Management System{% endblock %}
+{% block public %}
+<div class="login-page">
+  <div class="login-card">
+    <div class="brand brand-dark">
+      <span class="brand-mark">SMS</span>
+      <span class="brand-name">Student<br>Management</span>
+    </div>
+    <h1>Admin login</h1>
+    <p class="muted">Sign in to manage student records.</p>
+    {% include '_flash.html' %}
+    <form method="post" class="form">
+      <label>Username
+        <input name="username" autocomplete="username" required autofocus>
+      </label>
+      <label>Password
+        <input name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <button type="submit" class="btn btn-primary btn-block">Log in</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
