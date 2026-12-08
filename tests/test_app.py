@@ -95,3 +95,9 @@ def test_dashboard_counts(logged_in):
     assert res.status_code == 200
     assert b"Total students" in res.data
     assert b"BS Computer Science" in res.data
+
+
+def test_root_shows_clean_login_page(client):
+    res = client.get("/", follow_redirects=True)
+    assert b"Admin login" in res.data
+    assert b"Please log in first" not in res.data
