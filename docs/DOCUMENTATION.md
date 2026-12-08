@@ -116,7 +116,7 @@ repository from GitHub, and later updates only need `git pull`.
     container port 5000, and reads its secrets from a `.env` file that is not stored in GitHub.
 
 ### 7.4 Cloud deployment (AWS EC2)
-1. An Ubuntu 24.04 EC2 instance was launched.
+1. An Ubuntu 24.04 EC2 instance (t3.small, Mumbai region `ap-south-1`) was launched and an Elastic IP was attached.
 2. The security group allows SSH (22) from the admin's IP and HTTP (80) from anywhere.
 3. `deploy/ec2-setup.sh` was run on the instance. It:
    - adds 2 GB of swap so the image build fits on a small instance,
@@ -124,7 +124,7 @@ repository from GitHub, and later updates only need `git pull`.
    - clones the GitHub repository,
    - generates a `.env` file with random secrets and an admin password,
    - runs `docker compose up -d --build`.
-4. The website opens at `http://<EC2-PUBLIC-IP>`.
+4. The website opens at **http://13.207.76.143** (an Elastic IP, so it stays the same if the instance is stopped and started).
 
 ### 7.5 Testing
 11 automated tests (`tests/test_app.py`) use an in-memory SQLite database and check:
@@ -152,8 +152,8 @@ See `README.md` for exact commands: with Docker (`docker compose up -d --build`)
 
 ## 10. Cost and security notes
 
-- No domain was purchased; the EC2 public IP is used. The IP changes if the instance is stopped and
-  started, unless an Elastic IP is attached.
+- No domain was purchased; the EC2 public IP is used. An Elastic IP is attached, so the address
+  stays the same when the instance is stopped and started.
 - AWS usage is covered by the free-plan credits of a new account. Only the EC2 instance is used;
   other services are left off. The instance should be stopped when not needed.
 - Secrets (database password, admin password, Flask secret key) are kept in `.env` on the server,
