@@ -5,8 +5,8 @@ Built with **Flask (Python)** and a **PostgreSQL** database, packaged with **Doc
 
 | | |
 |---|---|
-| Live demo | `http://<EC2-PUBLIC-IP>` |
-| Login (local) | `admin` / `admin123`. On the server the password is generated in `.env` |
+| Live demo | **http://13.207.76.143** (AWS EC2, Mumbai region) |
+| Login | Local: `admin` / `admin123`. Live server: password generated in the server's `.env` (shared separately) |
 | Health check | `GET /health` returns `{"status": "ok", "database": "ok"}` |
 
 ## Features
