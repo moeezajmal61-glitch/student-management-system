@@ -6,3 +6,5 @@ instance/
 *.db
 .env
 .pytest_cache/
+DEMO-LOGIN.txt
+server-status.bat
