@@ -86,6 +86,9 @@ def validate_student(form, student_id=None):
 
 @bp.route("/")
 def index():
+    # Visiting the bare address should show a clean login page, not a "please log in" error.
+    if not session.get("admin"):
+        return redirect(url_for("main.login"))
     return redirect(url_for("main.dashboard"))
 
 
