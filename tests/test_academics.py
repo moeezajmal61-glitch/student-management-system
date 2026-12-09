@@ -205,3 +205,13 @@ def test_security_headers_and_404(client):
     assert res.headers["X-Content-Type-Options"] == "nosniff"
     missing = client.get("/no-such-page")
     assert missing.status_code == 404 and b"Page not found" in missing.data
+
+
+def test_seed_leaves_hand_added_students_alone(app):
+    import seed
+
+    with app.app_context():
+        own = make_student("70000001", "Hand Added", program="BS Artificial Intelligence", semester=3)
+        seed.run()
+        assert Result.query.filter_by(student_id=own.id).count() == 0
+        assert Attendance.query.filter_by(student_id=own.id).count() == 0

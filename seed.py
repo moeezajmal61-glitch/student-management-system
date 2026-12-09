@@ -117,9 +117,11 @@ def run(reset=False):
             added["students"] += 1
     db.session.commit()
 
+    # Courses, marks and attendance are generated only for the demo students above,
+    # never for records someone added by hand.
     max_sem = {}
-    for s in Student.query.all():
-        max_sem[s.program] = max(max_sem.get(s.program, 0), s.semester)
+    for _, _, _, _, program, sem in STUDENTS:
+        max_sem[program] = max(max_sem.get(program, 0), sem)
     for program, top in max_sem.items():
         for sem in range(1, min(top, 7) + 1):
             for i, (title, credits) in enumerate(curriculum(program, sem), start=1):
@@ -132,8 +134,8 @@ def run(reset=False):
     courses = Course.query.order_by(Course.code).all()
     have_result = {(r.student_id, r.course_id) for r in Result.query.all()}
     have_attendance = {cid for (cid,) in db.session.query(Attendance.course_id).distinct()}
-    for s in Student.query.order_by(Student.roll_no).all():
-        ability, habit = PROFILE.get(s.roll_no, (72, 0.88))
+    for s in Student.query.filter(Student.roll_no.in_(PROFILE)).order_by(Student.roll_no).all():
+        ability, habit = PROFILE[s.roll_no]
         for c in courses:
             if c.program != s.program:
                 continue
