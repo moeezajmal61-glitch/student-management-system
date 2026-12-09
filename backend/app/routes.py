@@ -519,6 +519,15 @@ def results_report_csv():
     )
 
 
+# ================================================================= deployment status
+@bp.route("/status")
+@login_required
+def deployment_status():
+    from .status import deployment_status as collect
+
+    return render_template("status.html", s=collect())
+
+
 # ================================================================= health
 @bp.route("/health")
 def health():

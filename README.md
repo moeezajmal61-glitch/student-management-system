@@ -32,8 +32,10 @@ probation (< 2.00), average and highest CGPA, CSV export.
 **Courses.** Each course belongs to a program and semester; current-semester students attend it, and students in
 that semester or later receive marks for it.
 
+**Deployment status.** After login, `/status` shows live proof read from inside the server: the AWS EC2 instance, region and public IP, the Docker container serving the page, the PostgreSQL database and its row counts, the deployed Git commit and the test result from the image build.
+
 **Engineering.** REST API (`/api/v1`), CSRF protection on every form and API write, hashed admin password,
-security headers, 404/400/500 pages, request logging, health check, 29 automated tests that run inside the
+security headers, 404/400/500 pages, request logging, health check, 31 automated tests that run inside the
 Docker build.
 
 ## Tech stack
@@ -46,7 +48,7 @@ Docker build.
 | Containers | Docker multi-stage build (tests must pass) + Docker Compose (web + db) |
 | Cloud | AWS EC2 (Ubuntu 24.04, t3.small, Elastic IP), opened by its public IP |
 | Source control | Git + GitHub |
-| Tests | pytest (29 tests) |
+| Tests | pytest (31 tests) |
 
 ## REST API
 
@@ -81,7 +83,7 @@ student-management-system/
 │   │   ├── routes.py          # pages: login, dashboard, students, courses, attendance, results, reports
 │   │   ├── api.py             # REST API (JSON) used by the dashboard and the attendance sheet
 │   │   └── filters.py         # number formatting for templates
-│   ├── tests/                 # 29 pytest tests
+│   ├── tests/                 # 31 pytest tests
 │   ├── seed.py                # fictional demo data (24 students, courses, marks, 6 weeks of attendance)
 │   ├── wsgi.py                # entry point (Gunicorn in Docker)
 │   └── requirements*.txt      # Python dependencies
@@ -108,7 +110,7 @@ python -m venv .venv
 .venv\Scripts\activate                    # Windows   (Linux/Mac: source .venv/bin/activate)
 cd backend
 pip install -r requirements.txt -r requirements-dev.txt
-python -m pytest -q                       # 29 tests
+python -m pytest -q                       # 31 tests
 python seed.py --reset                    # demo data
 python wsgi.py                            # open http://localhost:5000
 ```
@@ -124,7 +126,7 @@ python wsgi.py                            # open http://localhost:5000
    ```
 4. The script prints the website URL and the admin password.
 
-Update after a code change: `cd ~/student-management-system && git pull && sudo docker compose up -d --build`
+Update after a code change: `bash ~/student-management-system/deploy/update.sh` (pulls from GitHub, rebuilds with the tests, and passes the commit and EC2 details to the **Deployment status** page at `/status`).
 
 ## Security notes
 

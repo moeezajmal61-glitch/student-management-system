@@ -3,6 +3,7 @@ import logging
 import os
 import secrets
 import time
+from datetime import datetime, timezone
 
 from flask import Flask, abort, jsonify, render_template, request, session
 from sqlalchemy.exc import OperationalError
@@ -41,6 +42,7 @@ def create_app(config=None):
     )
     if config:
         app.config.update(config)
+    app.config["STARTED_AT"] = datetime.now(timezone.utc)
 
     # Only a hash of the admin password is kept in memory for the login check.
     app.config["ADMIN_PASSWORD_HASH"] = generate_password_hash(app.config.pop("ADMIN_PASSWORD"))

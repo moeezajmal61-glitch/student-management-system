@@ -34,6 +34,13 @@ services:
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
       APP_VERSION: ${IMAGE_TAG:-latest}
+      IMAGE_NAME: ${IMAGE_NAME:-student-management-system}
+      # Filled in by deploy/update.sh for the Deployment status page
+      GIT_COMMIT: ${GIT_COMMIT:-}
+      INSTANCE_ID: ${INSTANCE_ID:-}
+      INSTANCE_TYPE: ${INSTANCE_TYPE:-}
+      CLOUD_REGION: ${CLOUD_REGION:-}
+      PUBLIC_IP: ${PUBLIC_IP:-}
     depends_on:
       db:
         condition: service_healthy

@@ -62,14 +62,14 @@ set by the `ATTENDANCE_THRESHOLD` environment variable).
 | Containers | Docker, Docker Compose | Same environment everywhere; one command starts the app and the database |
 | Cloud | AWS EC2 (Ubuntu 24.04, t3.small, Elastic IP) | Hosts the containers on a fixed public IP |
 | Version control | Git, GitHub | History of every change; the server pulls the code from GitHub |
-| Testing | pytest (29 tests) | Run locally and inside the Docker build |
+| Testing | pytest (31 tests) | Run locally and inside the Docker build |
 
 ## 6. Project structure
 
 | Folder | Contents |
 |---|---|
 | `frontend/` | `templates/` (16 Jinja2 HTML pages) and `static/` (`style.css` design system, `app.js` charts and live attendance sheet) |
-| `backend/` | Flask app (`app/`: models, services, routes, REST API), 29 tests, `seed.py`, `wsgi.py`, requirements |
+| `backend/` | Flask app (`app/`: models, services, routes, REST API), 31 tests, `seed.py`, `wsgi.py`, requirements |
 | `database/` | PostgreSQL `schema.sql`, fictional `demo_data.sql`, ER diagram and how to connect |
 | `deploy/` | `ec2-setup.sh` for a fresh EC2 server |
 | root | `Dockerfile` (base, test, runtime stages) and `docker-compose.yml` (web + db) |
@@ -125,7 +125,7 @@ error message.
 
 ## 11. Testing
 
-29 automated tests: login and logout, protected pages, add / edit / delete / search, validation, duplicate
+31 automated tests: login and logout, protected pages, add / edit / delete / search, validation, duplicate
 roll numbers, the grading scale, credit-weighted CGPA, attendance percentage, low-attendance alerts on the
 dashboard and API, marking attendance by form and by API, CSRF rejection, entering marks and out-of-range marks,
 course CRUD, cascading deletes, CSV reports, the demo seed (including that it leaves hand-added students alone), security headers and the 404 page. The Docker build

@@ -38,8 +38,7 @@ ENVEOF
 fi
 
 echo "==> 5/5 Build the image and start the containers"
-sudo docker compose up -d --build
-sudo docker compose ps
+bash deploy/update.sh
 
 PUBLIC_IP=$(curl -s https://checkip.amazonaws.com || echo "<EC2-PUBLIC-IP>")
 echo

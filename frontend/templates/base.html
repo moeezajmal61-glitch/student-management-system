@@ -32,6 +32,8 @@
       <a href="{{ url_for('main.enter_results') }}" class="{{ 'active' if ep == 'main.enter_results' }}">{{ icon('pen') }}Enter marks</a>
       <a href="{{ url_for('main.results_report') }}" class="{{ 'active' if ep == 'main.results_report' }}">{{ icon('award') }}Results and CGPA</a>
       <a href="{{ url_for('main.list_courses') }}" class="{{ 'active' if ep in ['main.list_courses', 'main.add_course', 'main.edit_course'] }}">{{ icon('book') }}Courses</a>
+      <p class="nav-group">System</p>
+      <a href="{{ url_for('main.deployment_status') }}" class="{{ 'active' if ep == 'main.deployment_status' }}">{{ icon('server') }}Deployment status</a>
     </nav>
     <div class="sidebar-foot">
       <span class="term">{{ term_name }} term</span>

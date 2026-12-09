@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% block title %}Deployment Status · Student Management System{% endblock %}
+{% block content %}
+{% set h, c, d, b = s.hosting, s.container, s.database, s.build %}
+<div class="page-head">
+  <div>
+    <h1>Deployment status</h1>
+    <p class="muted">Read live from inside the running server at {{ s.checked_at.strftime('%H:%M:%S UTC, %d %B %Y') }}. Refresh to check again.</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-ghost" href="{{ url_for('main.health') }}" target="_blank" rel="noopener">{{ icon('api', 16) }}Health check (JSON)</a>
+    <a class="btn btn-primary" href="{{ url_for('main.deployment_status') }}">{{ icon('check', 16) }}Check again</a>
+  </div>
+</div>
+
+<section class="panel">
+  <header class="panel-head"><div><h2>Request path</h2><p class="muted">How this page reached you, step by step</p></div></header>
+  <ol class="flow">
+    {% for name, detail, ok in s.checks %}
+    <li class="flow-step {{ 'is-ok' if ok else 'is-off' }}">
+      <span class="flow-dot">{{ icon('check' if ok else 'x', 15) }}</span>
+      <strong>{{ name }}</strong>
+      <small>{{ detail }}</small>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<div class="grid grid-two">
+  <section class="panel">
+    <header class="panel-head"><div><h2>Hosting</h2><p class="muted">The cloud server running the app</p></div>{{ icon('server', 22) }}</header>
+    <dl class="kv">
+      <dt>Provider</dt><dd>{{ h.provider }}</dd>
+      <dt>Instance</dt><dd class="tabular">{{ h.instance_id or '—' }}{% if h.instance_type %} ({{ h.instance_type }}){% endif %}</dd>
+      <dt>Region</dt><dd>{{ h.region or '—' }}</dd>
+      <dt>Public IP</dt><dd class="tabular">{{ h.public_ip or '—' }}</dd>
+      <dt>Opened as</dt><dd class="tabular">{{ h.address }}</dd>
+      <dt>Linux kernel</dt><dd class="tabular">{{ h.kernel }}</dd>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <header class="panel-head"><div><h2>Docker container</h2><p class="muted">The web container serving this page</p></div>{{ icon('dashboard', 22) }}</header>
+    <dl class="kv">
+      <dt>Running in Docker</dt><dd>{% if c.in_docker %}<span class="chip chip-att-ok">{{ icon('check', 13) }}Yes</span>{% else %}<span class="chip">No, local development</span>{% endif %}</dd>
+      <dt>Container ID</dt><dd class="tabular">{{ c.container_id or '—' }}</dd>
+      <dt>Image</dt><dd class="tabular">{{ c.image or '—' }}</dd>
+      <dt>Web server</dt><dd>{{ c.server }}, Python {{ c.python }}</dd>
+      <dt>Started</dt><dd>{{ c.started_at.strftime('%d %b %Y, %H:%M UTC') }}</dd>
+      <dt>Up for</dt><dd>{{ c.uptime }}</dd>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <header class="panel-head"><div><h2>Database</h2><p class="muted">Its own container, data in a Docker volume</p></div>{{ icon('book', 22) }}</header>
+    <dl class="kv">
+      <dt>Connection</dt><dd>{% if d.ok %}<span class="chip chip-att-ok">{{ icon('check', 13) }}Connected</span>{% else %}<span class="chip chip-att-low">{{ icon('alert', 13) }}Not reachable</span>{% endif %}</dd>
+      <dt>Engine</dt><dd>{{ d.version or '—' }}</dd>
+      <dt>Host</dt><dd class="tabular">{{ d.host }}{% if d.engine == 'postgresql' %} (Docker service){% endif %}</dd>
+      <dt>Database</dt><dd class="tabular">{{ d.name or '—' }}{% if d.size %}, {{ d.size }}{% endif %}</dd>
+      <dt>Rows</dt><dd>{% for label, n in d.rows %}<span class="kv-pill">{{ '{:,}'.format(n) }} {{ label }}</span>{% endfor %}</dd>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <header class="panel-head"><div><h2>Build and tests</h2><p class="muted">What this running image was built from</p></div>{{ icon('award', 22) }}</header>
+    <dl class="kv">
+      <dt>Git commit</dt><dd class="tabular">{% if b.commit %}<a href="{{ b.commit_url }}" target="_blank" rel="noopener">{{ b.commit }}</a> on GitHub{% else %}—{% endif %}</dd>
+      <dt>Tests in the build</dt><dd>{% if b.tests %}<span class="chip chip-att-ok">{{ icon('check', 13) }}{{ b.tests }}</span>{% else %}<span class="muted">Not built with Docker</span>{% endif %}</dd>
+      <dt>Image built</dt><dd>{{ b.built_at.strftime('%d %b %Y, %H:%M UTC') if b.built_at else '—' }}</dd>
+      <dt>Source code</dt><dd><a href="{{ s.github }}" target="_blank" rel="noopener">github.com/moeezajmal61-glitch/student-management-system</a></dd>
+    </dl>
+  </section>
+</div>
+{% endblock %}

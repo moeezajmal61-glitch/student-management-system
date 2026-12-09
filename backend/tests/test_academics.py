@@ -215,3 +215,16 @@ def test_seed_leaves_hand_added_students_alone(app):
         seed.run()
         assert Result.query.filter_by(student_id=own.id).count() == 0
         assert Attendance.query.filter_by(student_id=own.id).count() == 0
+
+
+def test_deployment_status_page(app, client, logged_in):
+    assert client.application  # same app
+    res = logged_in.get("/status")
+    assert res.status_code == 200
+    assert b"Deployment status" in res.data and b"Request path" in res.data
+    assert b"Connected" in res.data  # database check passed
+
+
+def test_deployment_status_requires_login(app):
+    fresh = app.test_client()
+    assert fresh.get("/status").status_code == 302
