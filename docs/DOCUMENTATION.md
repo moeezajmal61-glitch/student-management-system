@@ -64,7 +64,17 @@ set by the `ATTENDANCE_THRESHOLD` environment variable).
 | Version control | Git, GitHub | History of every change; the server pulls the code from GitHub |
 | Testing | pytest (29 tests) | Run locally and inside the Docker build |
 
-## 6. Architecture
+## 6. Project structure
+
+| Folder | Contents |
+|---|---|
+| `frontend/` | `templates/` (16 Jinja2 HTML pages) and `static/` (`style.css` design system, `app.js` charts and live attendance sheet) |
+| `backend/` | Flask app (`app/`: models, services, routes, REST API), 29 tests, `seed.py`, `wsgi.py`, requirements |
+| `database/` | PostgreSQL `schema.sql`, fictional `demo_data.sql`, ER diagram and how to connect |
+| `deploy/` | `ec2-setup.sh` for a fresh EC2 server |
+| root | `Dockerfile` (base, test, runtime stages) and `docker-compose.yml` (web + db) |
+
+## 7. Architecture
 
 ```
   Browser (HTML + CSS + JavaScript)
@@ -82,7 +92,7 @@ set by the `ATTENDANCE_THRESHOLD` environment variable).
    GitHub repository
 ```
 
-## 7. Database design
+## 8. Database design
 
 | Table | Columns | Relations and rules |
 |---|---|---|
@@ -91,7 +101,7 @@ set by the `ATTENDANCE_THRESHOLD` environment variable).
 | results | id, student_id → students, course_id → courses, marks (0–100), updated_at | One result per student per course (unique pair) |
 | attendance | id, student_id → students, course_id → courses, date, status (present / late / absent) | One row per student per course per date (unique) |
 
-## 8. REST API
+## 9. REST API
 
 | Method | Endpoint | Purpose |
 |---|---|---|
@@ -105,7 +115,7 @@ set by the `ATTENDANCE_THRESHOLD` environment variable).
 Unauthenticated calls get `401`. Writes need the `X-CSRF-Token` header. Invalid input gets `400` with an
 error message.
 
-## 9. Security
+## 10. Security
 
 - Admin password from the server's `.env`, kept in memory only as a hash.
 - CSRF token on every form and on API writes.
@@ -113,7 +123,7 @@ error message.
 - Security headers: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`.
 - Secrets live in `.env` on the server, never in GitHub. SSH is open only to the owner's IP.
 
-## 10. Testing
+## 11. Testing
 
 29 automated tests: login and logout, protected pages, add / edit / delete / search, validation, duplicate
 roll numbers, the grading scale, credit-weighted CGPA, attendance percentage, low-attendance alerts on the
@@ -121,7 +131,7 @@ dashboard and API, marking attendance by form and by API, CSRF rejection, enteri
 course CRUD, cascading deletes, CSV reports, the demo seed (including that it leaves hand-added students alone), security headers and the 404 page. The Docker build
 runs them in its test stage, so an image with a failing test is never produced.
 
-## 11. Deployment on AWS EC2
+## 12. Deployment on AWS EC2
 
 1. Ubuntu 24.04 EC2 instance (t3.small) in the Mumbai region (ap-south-1), with an Elastic IP (13.207.76.143).
 2. Security group: port 80 open to everyone, port 22 only to the owner.
@@ -129,7 +139,7 @@ runs them in its test stage, so an image with a failing test is never produced.
    `docker compose up -d --build`.
 4. Updates: `git pull && sudo docker compose up -d --build`; demo data: `docker compose exec web python seed.py`.
 
-## 12. Conclusion
+## 13. Conclusion
 
 The SMS Portal delivers a complete, tested, containerised full-stack application: a premium dashboard, student
 records, attendance with automatic low-attendance alerts, marks with automatic grades and CGPA, reports, and a

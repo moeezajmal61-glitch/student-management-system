@@ -10,10 +10,21 @@ from werkzeug.security import generate_password_hash
 
 from .models import db
 
+# The frontend (HTML templates, CSS, JavaScript) lives in its own top-level folder:
+#   backend/app/__init__.py  ->  ../../frontend
+FRONTEND_DIR = os.environ.get(
+    "FRONTEND_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "frontend")
+)
+
 
 def create_app(config=None):
     """Application factory: builds the Flask app, its config and the database."""
-    app = Flask(__name__)
+    frontend = os.path.normpath(FRONTEND_DIR)
+    app = Flask(
+        __name__,
+        template_folder=os.path.join(frontend, "templates"),
+        static_folder=os.path.join(frontend, "static"),
+    )
     app.config.update(
         SECRET_KEY=os.environ.get("SECRET_KEY", "dev-secret-change-me"),
         SQLALCHEMY_DATABASE_URI=os.environ.get("DATABASE_URL", "sqlite:///students.db"),

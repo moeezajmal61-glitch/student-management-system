@@ -8,3 +8,9 @@ instance
 .env
 .pytest_cache
 docs/screenshots
+docs
+database
+deploy
+database-backup
+backend/instance
+*.md

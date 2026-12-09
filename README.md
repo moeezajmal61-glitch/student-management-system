@@ -63,24 +63,33 @@ All endpoints need the admin session; writes also need the `X-CSRF-Token` header
 
 ## Project structure
 
+The code is split into a **frontend**, a **backend** and the **database**, the way full-stack projects are
+organised. Docker packages the backend and frontend into one web image; PostgreSQL runs in its own container.
+
 ```
 student-management-system/
-├── app/
-│   ├── __init__.py        # app factory, config, CSRF, security headers, error pages
-│   ├── models.py          # Student, Course, Result, Attendance + grading scale
-│   ├── services.py        # business logic: CGPA, attendance %, alerts, dashboard figures
-│   ├── routes.py          # pages: login, dashboard, students, courses, attendance, results, reports
-│   ├── api.py             # REST API (JSON) used by the dashboard and the attendance sheet
-│   ├── filters.py         # number formatting for templates
-│   ├── templates/         # Jinja2 pages
-│   └── static/            # style.css (design system) and app.js (charts, live sheet)
-├── tests/                 # 29 pytest tests
-├── deploy/ec2-setup.sh    # one-time EC2 setup: installs Docker and starts the app
-├── docs/                  # documentation and screenshots
-├── Dockerfile             # multi-stage: base -> test -> runtime
-├── docker-compose.yml     # web + PostgreSQL with a persistent volume
-├── seed.py                # fictional demo data (24 students, courses, marks, 6 weeks of attendance)
-└── wsgi.py                # entry point
+├── frontend/                  # what the browser gets
+│   ├── templates/             # 16 Jinja2 HTML pages (dashboard, students, attendance, results, ...)
+│   └── static/
+│       ├── style.css          # design system: colours, type, layout, charts, print styles
+│       └── app.js             # dashboard charts (SVG), live attendance sheet, grade preview, tooltips
+├── backend/                   # Python / Flask server
+│   ├── app/
+│   │   ├── __init__.py        # app factory, config, CSRF, security headers, error pages
+│   │   ├── models.py          # Student, Course, Result, Attendance + grading scale
+│   │   ├── services.py        # business logic: CGPA, attendance %, alerts, dashboard figures
+│   │   ├── routes.py          # pages: login, dashboard, students, courses, attendance, results, reports
+│   │   ├── api.py             # REST API (JSON) used by the dashboard and the attendance sheet
+│   │   └── filters.py         # number formatting for templates
+│   ├── tests/                 # 29 pytest tests
+│   ├── seed.py                # fictional demo data (24 students, courses, marks, 6 weeks of attendance)
+│   ├── wsgi.py                # entry point (Gunicorn in Docker)
+│   └── requirements*.txt      # Python dependencies
+├── database/                  # PostgreSQL schema, demo data SQL, ER diagram, how to connect
+├── deploy/ec2-setup.sh        # one-time EC2 setup: installs Docker and starts the app
+├── docs/                      # documentation and screenshots
+├── Dockerfile                 # multi-stage: base -> test -> runtime
+└── docker-compose.yml         # web + PostgreSQL with a persistent volume
 ```
 
 ## Run with Docker (recommended)
@@ -97,6 +106,7 @@ Open `http://localhost` and log in with `admin` / `admin123`.
 ```bash
 python -m venv .venv
 .venv\Scripts\activate                    # Windows   (Linux/Mac: source .venv/bin/activate)
+cd backend
 pip install -r requirements.txt -r requirements-dev.txt
 python -m pytest -q                       # 29 tests
 python seed.py --reset                    # demo data
