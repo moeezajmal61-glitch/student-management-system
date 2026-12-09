@@ -1,60 +1,119 @@
 {% extends 'base.html' %}
-{% block title %}Dashboard · Student Management System{% endblock %}
+{% from '_icons.html' import icon, avatar, meter %}
+{% block title %}Overview · Student Management System{% endblock %}
 {% block content %}
-<header class="page-head">
+{% set k = data.kpis %}
+<div class="page-head">
   <div>
     <h1>Dashboard</h1>
-    <p class="muted">Overview of all student records.</p>
+    <p class="muted">Academic overview for the {{ term_name }} term, updated {{ today.strftime('%d %B %Y') }}.</p>
   </div>
-  <a href="{{ url_for('main.add_student') }}" class="btn btn-primary">+ Add student</a>
-</header>
+  <div class="head-actions">
+    <a class="btn btn-ghost" href="{{ url_for('main.enter_results') }}">{{ icon('pen', 16) }}Enter marks</a>
+    <a class="btn btn-primary" href="{{ url_for('main.mark_attendance') }}">{{ icon('calendar', 16) }}Mark attendance</a>
+  </div>
+</div>
 
-<section class="stats">
-  <div class="stat">
-    <span class="stat-label">Total students</span>
-    <span class="stat-value">{{ total }}</span>
-  </div>
-  <div class="stat">
-    <span class="stat-label">Programs</span>
-    <span class="stat-value">{{ program_count }}</span>
-  </div>
-  <div class="stat">
-    <span class="stat-label">Largest program</span>
-    <span class="stat-value stat-text">{{ by_program[0][0] if by_program else '—' }}</span>
-  </div>
+<section class="kpi-band" aria-label="Key figures">
+  <a class="kpi" href="{{ url_for('main.list_students') }}">
+    <span class="kpi-label">Total students</span>
+    <span class="kpi-value">{{ k.students }}</span>
+    <span class="kpi-note">in {{ k.programs }} programs, {{ k.courses }} courses</span>
+  </a>
+  <a class="kpi" href="{{ url_for('main.results_report') }}">
+    <span class="kpi-label">Average CGPA</span>
+    <span class="kpi-value">{{ k.avg_cgpa|gpa }}<small>/ 4.00</small></span>
+    <span class="kpi-note">{{ k.deans_list }} on the Dean's list, {{ k.probation }} on probation</span>
+  </a>
+  <a class="kpi" href="{{ url_for('main.attendance_report') }}">
+    <span class="kpi-label">Average attendance</span>
+    <span class="kpi-value">{{ k.avg_attendance|pct(1) }}</span>
+    <span class="kpi-note">from {{ '{:,}'.format(k.classes_recorded) }} class records</span>
+  </a>
+  <a class="kpi kpi-alert {{ 'is-zero' if not k.low_attendance }}" href="{{ url_for('main.attendance_report', only='low') }}">
+    <span class="kpi-label">{{ icon('alert', 15) }}Low attendance</span>
+    <span class="kpi-value">{{ k.low_attendance }}</span>
+    <span class="kpi-note">students below the {{ threshold|int }}% requirement</span>
+  </a>
 </section>
 
-<div class="grid-2">
-  <section class="card">
-    <h2>Recently added</h2>
-    {% if recent %}
-      <table class="table">
-        <thead><tr><th>Roll no.</th><th>Name</th><th>Program</th></tr></thead>
-        <tbody>
-          {% for s in recent %}
-            <tr><td class="mono">{{ s.roll_no }}</td><td>{{ s.name }}</td><td>{{ s.program }}</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    {% else %}
-      <p class="empty">No students yet. <a href="{{ url_for('main.add_student') }}">Add the first one</a>.</p>
-    {% endif %}
+<div class="grid grid-main">
+  <section class="panel">
+    <header class="panel-head">
+      <div><h2>Attendance trend</h2><p class="muted">Share of students present or late in each class day</p></div>
+      <span class="legend"><i class="key-line"></i>Attendance <i class="key-rule"></i>{{ threshold|int }}% requirement</span>
+    </header>
+    <div class="chart" data-chart="trend" style="height: 260px"><p class="chart-loading">Loading chart…</p></div>
   </section>
 
-  <section class="card">
-    <h2>Students per program</h2>
-    {% if by_program %}
-      <ul class="bars">
-        {% for program, count in by_program %}
-          <li>
-            <div class="bar-row"><span>{{ program }}</span><strong>{{ count }}</strong></div>
-            <div class="bar"><span style="width: {{ (count / total * 100) | round(0) }}%"></span></div>
-          </li>
-        {% endfor %}
-      </ul>
+  <section class="panel panel-alerts">
+    <header class="panel-head">
+      <div><h2>Low attendance alerts</h2><p class="muted">Below {{ threshold|int }}% across all courses</p></div>
+      <a class="link" href="{{ url_for('main.attendance_report', only='low') }}">View all</a>
+    </header>
+    {% if data.alerts %}
+    <ul class="alert-list">
+      {% for a in data.alerts[:6] %}
+      <li>
+        <a href="{{ url_for('main.student_profile', student_id=a.id) }}">
+          <span class="avatar avatar-sm hue-{{ a.id % 6 }}">{{ a.name.split()[:2]|map('first')|join|upper }}</span>
+          <span class="alert-who"><strong>{{ a.name }}</strong><small>{{ a.roll_no }}, semester {{ a.semester }}</small></span>
+          <span class="alert-pct"><strong>{{ a.attendance.pct|pct(1) }}</strong>{{ meter(a.attendance.pct, 'low') }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
     {% else %}
-      <p class="empty">Nothing to show yet.</p>
+    <div class="empty-state"><p>No student is below {{ threshold|int }}%. Alerts appear here as soon as one is.</p></div>
     {% endif %}
   </section>
 </div>
+
+<div class="grid grid-three">
+  <section class="panel">
+    <header class="panel-head"><div><h2>CGPA distribution</h2><p class="muted">Students in each CGPA band</p></div></header>
+    <div class="chart" data-chart="cgpa" style="height: 220px"><p class="chart-loading">Loading chart…</p></div>
+  </section>
+  <section class="panel">
+    <header class="panel-head"><div><h2>Students by program</h2><p class="muted">Enrolled this term</p></div></header>
+    <div class="chart" data-chart="programs" style="height: 220px"><p class="chart-loading">Loading chart…</p></div>
+  </section>
+  <section class="panel">
+    <header class="panel-head">
+      <div><h2>Top performers</h2><p class="muted">Highest CGPA</p></div>
+      <a class="link" href="{{ url_for('main.results_report') }}">Full ranking</a>
+    </header>
+    <ol class="rank-list">
+      {% for t in data.top_performers %}
+      <li>
+        <span class="rank">{{ loop.index }}</span>
+        <a href="{{ url_for('main.student_profile', student_id=t.id) }}"><strong>{{ t.name }}</strong><small>{{ t.program }}</small></a>
+        <span class="rank-cgpa {{ 'is-honours' if t.cgpa >= 3.5 }}">{{ t.cgpa|gpa }}</span>
+      </li>
+      {% else %}
+      <li class="muted">Results appear here once marks are entered.</li>
+      {% endfor %}
+    </ol>
+  </section>
+</div>
+
+<section class="panel">
+  <header class="panel-head"><div><h2>Program overview</h2><p class="muted">Average CGPA and attendance in each program</p></div></header>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Program</th><th class="num">Students</th><th class="num">Average CGPA</th><th>Average attendance</th><th class="num">Low attendance</th></tr></thead>
+      <tbody>
+        {% for p in data.programs %}
+        <tr>
+          <td><a href="{{ url_for('main.list_students', program=p.program) }}"><strong>{{ p.program }}</strong></a></td>
+          <td class="num">{{ p.students }}</td>
+          <td class="num strong">{{ p.avg_cgpa|gpa }}</td>
+          <td><span class="meter-cell">{{ meter(p.avg_attendance, 'low' if p.avg_attendance and p.avg_attendance < threshold else 'ok') }}<span>{{ p.avg_attendance|pct(1) }}</span></span></td>
+          <td class="num">{% if p.low_attendance %}<span class="chip chip-att-low">{{ icon('alert', 13) }}{{ p.low_attendance }}</span>{% else %}<span class="muted">0</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
 {% endblock %}

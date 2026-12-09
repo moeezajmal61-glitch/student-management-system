@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon, avatar %}
+{% block title %}Enter Marks · Student Management System{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Enter marks</h1><p class="muted">Enter final marks out of 100. Grades, semester GPA and CGPA are calculated for you.</p></div>
+  <div class="head-actions"><a class="btn btn-ghost" href="{{ url_for('main.results_report') }}">{{ icon('award', 16) }}Results and CGPA</a></div>
+</div>
+
+<form class="filters picker" method="get">
+  {% include '_course_picker.html' %}
+  <button class="btn btn-primary" type="submit">Open marks sheet</button>
+</form>
+
+<div class="grid grid-side">
+  <section class="panel flush">
+    {% if course %}
+    <header class="panel-head padded">
+      <div><h2>{{ course.code }} {{ course.title }}</h2>
+        <p class="muted">{{ course.program }}, semester {{ course.semester }}, {{ course.credit_hours }} credit hours</p></div>
+    </header>
+    {% if roster %}
+    <form method="post" id="marks-sheet" data-scale='{{ scale|tojson }}'>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="course_id" value="{{ course.id }}">
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Student</th><th class="num">Semester</th><th>Marks (0–100)</th><th class="num">Grade</th><th class="num">Grade points</th></tr></thead>
+          <tbody>
+            {% for s in roster %}{% set r = existing.get(s.id) %}
+            <tr>
+              <td><span class="person">{{ avatar(s, 'sm') }}<span><strong>{{ s.name }}</strong><small class="tabular">{{ s.roll_no }}</small></span></span></td>
+              <td class="num">{{ s.semester }}</td>
+              <td><input class="marks-input" type="number" name="marks_{{ s.id }}" min="0" max="100" step="0.5" value="{{ r.marks|round(1) if r else '' }}" placeholder="—" aria-label="Marks for {{ s.name }}"></td>
+              <td class="num"><span class="grade {{ 'grade-' ~ r.grade[0] if r }}" data-grade>{{ r.grade if r else '—' }}</span></td>
+              <td class="num" data-gp>{{ '%.2f'|format(r.grade_point) if r else '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <footer class="sheet-foot">
+        <span class="muted">{{ existing|length }} of {{ roster|length }} students have marks. Leave a box empty to skip a student.</span>
+        <button class="btn btn-primary" type="submit">{{ icon('check', 16) }}Save marks</button>
+      </footer>
+    </form>
+    {% else %}
+    <div class="empty-state"><p><strong>No students have taken this course.</strong></p>
+      <p class="muted">Students of {{ course.program }} in semester {{ course.semester }} or later appear here.</p></div>
+    {% endif %}
+    {% else %}
+    <div class="empty-state"><p><strong>Pick a course to open its marks sheet.</strong></p><p class="muted">Existing marks can be corrected here too.</p></div>
+    {% endif %}
+  </section>
+
+  <aside class="panel scale-card">
+    <header class="panel-head"><div><h2>Grading scale</h2><p class="muted">4.00 scale</p></div></header>
+    <table class="table table-compact">
+      <thead><tr><th>Marks</th><th class="num">Grade</th><th class="num">Points</th></tr></thead>
+      <tbody>
+      {% for minimum, letter, point in scale %}
+        <tr><td>{% if loop.first %}{{ minimum }} and above{% else %}{{ minimum }} – {{ scale[loop.index0 - 1][0] - 1 }}{% endif %}</td>
+          <td class="num"><span class="grade grade-{{ letter[0] }}">{{ letter }}</span></td><td class="num">{{ '%.2f'|format(point) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted small">CGPA = sum of (grade points × credit hours) ÷ total credit hours.</p>
+  </aside>
+</div>
+{% endblock %}

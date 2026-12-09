@@ -2,167 +2,135 @@
 
 ## 1. Introduction
 
-The **Student Management System (SMS)** is a dynamic web application for managing student records.
-An administrator logs in and can add, view, search, update and delete students. All data is stored
-in a PostgreSQL database.
+The **Student Management System (SMS Portal)** is a full-stack web application for a university academic
+office. An administrator manages students and courses, marks attendance, enters marks, and sees each
+student's grades, semester GPA and CGPA. Students who fall below the 75% attendance requirement are flagged
+automatically. A dashboard shows the state of the whole term at a glance.
 
-The project also shows a modern deployment workflow: the source code is kept on **GitHub**, the
-application and its database run in **Docker** containers, and the whole system is deployed on an
-**AWS EC2** cloud server reachable through its public IP address.
+The project also demonstrates a professional delivery workflow: the code is kept on **GitHub**, the
+application and its database run in **Docker** containers, the automated tests run inside the Docker build,
+and the system is deployed on an **AWS EC2** cloud server reachable through its public IP address.
 
-## 2. Purpose
+## 2. Objectives
 
-- Replace manual, paper or spreadsheet-based student record keeping with a central web system.
-- Let an admin find any student quickly by name, roll number, email or program.
-- Keep the data consistent: no duplicate roll numbers or emails, valid semesters and emails.
-- Demonstrate how an application is packaged with Docker and deployed to the cloud.
+- Keep every student's record, attendance and results in one central system.
+- Calculate grades, semester GPA and CGPA automatically and correctly.
+- Warn the academic office early when a student's attendance falls below the requirement.
+- Make daily work fast: one sheet to mark a class, one sheet to enter a course's marks.
+- Package the application with Docker and deploy it on the AWS cloud.
 
-## 3. Services / features provided
+## 3. Features
 
-| Feature | Description |
+| Module | What it does |
 |---|---|
-| Admin login / logout | Only a logged-in admin can open any page. Wrong credentials show an error. |
-| Dashboard | Total students, number of programs, largest program, five most recent students, and a students-per-program chart. |
-| Add student | Form with roll number, full name, email, phone, program and semester. |
-| Validation | Required fields, valid email format, semester between 1 and 8, unique roll number, unique email. |
-| List students | Table of all students sorted by roll number. |
-| Search | Search by name, roll number, email or program (case-insensitive). |
-| Edit student | Update any field of an existing student, with the same validation. |
-| Delete student | Remove a student after a confirmation prompt. |
-| Health check | `/health` reports whether the app and database are working; Docker uses it to mark the container healthy. |
+| Login | Admin login and logout. The password is stored only as a hash. Every page and API endpoint needs the session. |
+| Dashboard | Total students, average CGPA, average attendance, low-attendance count; attendance trend with the 75% line; CGPA distribution; students per program; top performers; alerts; program overview. |
+| Students | Add, edit, delete, search, filter (program, low attendance, Dean's list, probation), pagination. |
+| Student profile | CGPA ring and standing, attendance ring, attendance per course, transcript with semester GPA, print-ready transcript. |
+| Courses | Course code, title, credit hours, program and semester. |
+| Mark attendance | Present / late / absent for every student of a course on a date; saved through the REST API; percentages update live. |
+| Attendance report | Classes, present, late, absent and percentage per student, lowest first; filters; CSV download. |
+| Low-attendance alerts | Students under 75% are flagged on the dashboard, the bell, the students list, the profile and the report. |
+| Enter marks | Marks out of 100 per course; grade and grade points preview while typing; validation 0–100. |
+| Results and CGPA | Ranking by CGPA, average and highest CGPA, Dean's list and probation counts, CSV download. |
+| REST API | JSON endpoints for the dashboard, students, alerts, courses and saving attendance. |
+| Health check | `/health` reports app and database status; Docker uses it to mark the container healthy. |
 
-## 4. Technology stack
+## 4. Academic rules used
+
+**Grading scale (4.00).** 85+ A 4.00, 80–84 A- 3.67, 75–79 B+ 3.33, 71–74 B 3.00, 68–70 B- 2.67,
+64–67 C+ 2.33, 61–63 C 2.00, 58–60 C- 1.67, 54–57 D+ 1.33, 50–53 D 1.00, below 50 F 0.00.
+
+**CGPA** = Σ(grade points × credit hours) ÷ Σ credit hours, over all courses with marks.
+**Semester GPA** uses the same formula over one semester's courses.
+
+**Attendance %** = (present + late) ÷ classes held × 100. Below **75%** is low attendance (the threshold is
+set by the `ATTENDANCE_THRESHOLD` environment variable).
+
+**Standing.** CGPA 3.50 or higher: Dean's list. Below 2.00: on probation.
+
+## 5. Technology stack
 
 | Layer | Technology | Why |
 |---|---|---|
-| Frontend | HTML5, CSS3, Jinja2 templates | Pages are rendered on the server with live data from the database |
-| Backend | Python 3.12, Flask 3 | Lightweight web framework that handles routes, forms and sessions |
-| Database access | Flask-SQLAlchemy (ORM) | Works with Python objects instead of raw SQL; same code runs on PostgreSQL and SQLite |
-| Database | PostgreSQL 16 | Reliable relational database, runs in its own container |
-| Web server | Gunicorn | Production-grade server that runs the Flask app inside the container |
-| Containers | Docker, Docker Compose | Same environment on every machine; one command starts app + database |
-| Cloud | AWS EC2 (Ubuntu 24.04) | Virtual server that hosts the containers on a public IP |
-| Version control | Git, GitHub | Tracks every change; the server pulls the code from GitHub |
-| Testing | pytest | 11 automated tests for login, add, validation, search, edit, delete and health |
+| Frontend | HTML5, CSS3, JavaScript (fetch API, SVG charts), Jinja2 | Server-rendered pages plus live charts and a live attendance sheet, without heavy libraries |
+| Backend | Python 3.12, Flask 3 | Routes, forms, sessions and the REST API |
+| Business logic | `services.py` | One place for CGPA, attendance and alert calculations, shared by pages and API |
+| Database access | Flask-SQLAlchemy (ORM) | Python models instead of raw SQL; the same code runs on PostgreSQL and SQLite |
+| Database | PostgreSQL 16 | Relational database in its own container with a persistent volume |
+| Web server | Gunicorn | Production server inside the container, with access logs |
+| Containers | Docker, Docker Compose | Same environment everywhere; one command starts the app and the database |
+| Cloud | AWS EC2 (Ubuntu 24.04, t3.small, Elastic IP) | Hosts the containers on a fixed public IP |
+| Version control | Git, GitHub | History of every change; the server pulls the code from GitHub |
+| Testing | pytest (28 tests) | Run locally and inside the Docker build |
 
-## 5. System architecture
+## 6. Architecture
 
 ```
-   Admin's browser
-         │  http://<EC2-PUBLIC-IP>  (port 80)
-         ▼
- ┌──────────────── AWS EC2 instance (Ubuntu 24.04) ────────────────┐
- │                                                                 │
- │   Docker Compose project "sms"                                  │
- │   ┌──────────────────────────┐      ┌────────────────────────┐  │
- │   │  web container           │      │  db container          │  │
- │   │  Flask app + Gunicorn    │─────▶│  PostgreSQL 16         │  │
- │   │  port 5000 → host 80     │ SQL  │  data in volume db_data│  │
- │   └──────────────────────────┘      └────────────────────────┘  │
- │                                                                 │
- └─────────────────────────────────────────────────────────────────┘
-         ▲
-         │ git clone / git pull
-   GitHub repository (source code)
+  Browser (HTML + CSS + JavaScript)
+     │  pages (HTML)              │  fetch() JSON  /api/v1/...
+     ▼                            ▼
+ ┌──────────────── AWS EC2 · Docker Compose project "sms" ────────────────┐
+ │  web container: Gunicorn → Flask                                        │
+ │     routes.py (pages)   api.py (REST API)                               │
+ │            └──────► services.py (CGPA, attendance, alerts)              │
+ │                         └──────► models.py (SQLAlchemy ORM)             │
+ │                                       │ SQL                             │
+ │  db container: PostgreSQL 16  ◄───────┘   data in volume db_data        │
+ └─────────────────────────────────────────────────────────────────────────┘
+        ▲ git clone / git pull
+   GitHub repository
 ```
 
-**Request flow:** the browser sends a request to the EC2 public IP on port 80 → Docker forwards it to
-the `web` container on port 5000 → Flask runs the matching route → SQLAlchemy reads or writes the
-`students` table in the `db` container → Flask renders the HTML page and sends it back.
+## 7. Database design
 
-## 6. Database design
-
-Table **`students`**
-
-| Column | Type | Rules |
+| Table | Columns | Relations and rules |
 |---|---|---|
-| id | Integer | Primary key, auto increment |
-| roll_no | String(20) | Required, unique, stored in uppercase |
-| name | String(100) | Required |
-| email | String(120) | Required, unique, stored in lowercase |
-| phone | String(20) | Optional |
-| program | String(80) | Required (BS CS, BS SE, BS IT, BS DS, BS AI, BBA) |
-| semester | Integer | Required, 1–8 |
-| created_at | DateTime | Set automatically when the record is created |
+| students | id, roll_no (unique), name, email (unique), phone, program, semester, created_at | One student has many results and attendance rows (deleted with the student) |
+| courses | id, code (unique), title, credit_hours (1–4), program, semester | One course has many results and attendance rows (deleted with the course) |
+| results | id, student_id → students, course_id → courses, marks (0–100), updated_at | One result per student per course (unique pair) |
+| attendance | id, student_id → students, course_id → courses, date, status (present / late / absent) | One row per student per course per date (unique) |
 
-The table is created automatically when the application starts.
+## 8. REST API
 
-## 7. How it was built
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/v1/dashboard` | KPIs, attendance trend, CGPA bands, programs, top performers, alerts |
+| GET | `/api/v1/students` | Students with CGPA, credits, attendance and status (`q`, `program` filters) |
+| GET | `/api/v1/students/<id>` | One student with results, semester GPA and attendance per course |
+| GET | `/api/v1/alerts` | Students below the attendance requirement |
+| GET | `/api/v1/courses` | All courses |
+| POST | `/api/v1/attendance` | Save a class: `{"course_id", "date", "records": [{"student_id", "status"}]}` |
 
-### 7.1 Application (Flask)
-- `app/__init__.py`: the *application factory* reads configuration from environment variables
-  (database URL, secret key, admin credentials) and creates the database tables. It retries the
-  database connection for a few seconds, because the database container may start slower than the app.
-- `app/models.py`: defines the `Student` model (the table above).
-- `app/routes.py`: all pages: login, logout, dashboard, list and search, add, edit, delete, health.
-  A `login_required` decorator protects every admin page. Form data is cleaned and validated before saving.
-- `app/templates/`: HTML pages that extend one base layout (sidebar + content).
-- `app/static/style.css`: responsive styling that also works on mobile screens.
+Unauthenticated calls get `401`. Writes need the `X-CSRF-Token` header. Invalid input gets `400` with an
+error message.
 
-### 7.2 Version control (Git & GitHub)
-The project is a Git repository. Code is committed and pushed to GitHub. The EC2 server clones the
-repository from GitHub, and later updates only need `git pull`.
+## 9. Security
 
-### 7.3 Containerization (Docker)
-- **Dockerfile** (multi-stage):
-  - `base`: starts from `python:3.12-slim`, installs the dependencies, copies the code.
-  - `test`: runs the pytest suite; `docker build --target test .` fails if any test fails.
-  - `runtime`: the image that is deployed. It runs as a non-root user, exposes port 5000, has a
-    `HEALTHCHECK` on `/health`, and starts Gunicorn.
-- **docker-compose.yml** runs two services:
-  - `db`: the official `postgres:16-alpine` image with a named volume `db_data`, so data survives
-    container restarts and redeploys, and a health check (`pg_isready`).
-  - `web`: built from the Dockerfile. It waits until the database is healthy, maps host port 80 to
-    container port 5000, and reads its secrets from a `.env` file that is not stored in GitHub.
+- Admin password from the server's `.env`, kept in memory only as a hash.
+- CSRF token on every form and on API writes.
+- Session cookie is HTTP-only with SameSite=Lax.
+- Security headers: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`.
+- Secrets live in `.env` on the server, never in GitHub. SSH is open only to the owner's IP.
 
-### 7.4 Cloud deployment (AWS EC2)
-1. An Ubuntu 24.04 EC2 instance (t3.small, Mumbai region `ap-south-1`) was launched and an Elastic IP was attached.
-2. The security group allows SSH (22) from the admin's IP and HTTP (80) from anywhere.
-3. `deploy/ec2-setup.sh` was run on the instance. It:
-   - adds 2 GB of swap so the image build fits on a small instance,
-   - installs Docker Engine and the Compose plugin,
-   - clones the GitHub repository,
-   - generates a `.env` file with random secrets and an admin password,
-   - runs `docker compose up -d --build`.
-4. The website opens at **http://13.207.76.143** (an Elastic IP, so it stays the same if the instance is stopped and started).
+## 10. Testing
 
-### 7.5 Testing
-11 automated tests (`tests/test_app.py`) use an in-memory SQLite database and check:
-health endpoint, pages blocked without login, wrong password, login/logout, adding a student,
-validation errors, duplicate roll number, search, edit, delete and dashboard counts.
+28 automated tests: login and logout, protected pages, add / edit / delete / search, validation, duplicate
+roll numbers, the grading scale, credit-weighted CGPA, attendance percentage, low-attendance alerts on the
+dashboard and API, marking attendance by form and by API, CSRF rejection, entering marks and out-of-range marks,
+course CRUD, cascading deletes, CSV reports, the demo seed, security headers and the 404 page. The Docker build
+runs them in its test stage, so an image with a failing test is never produced.
 
-## 8. How to run
+## 11. Deployment on AWS EC2
 
-See `README.md` for exact commands: with Docker (`docker compose up -d --build`), without Docker
-(`python wsgi.py`), and on AWS EC2 (`deploy/ec2-setup.sh`).
+1. Ubuntu 24.04 EC2 instance (t3.small) in the Mumbai region (ap-south-1), with an Elastic IP (13.207.76.143).
+2. Security group: port 80 open to everyone, port 22 only to the owner.
+3. `deploy/ec2-setup.sh` installs Docker, clones the code from GitHub, writes `.env` with random secrets and runs
+   `docker compose up -d --build`.
+4. Updates: `git pull && sudo docker compose up -d --build`; demo data: `docker compose exec web python seed.py`.
 
-## 9. Screenshots
+## 12. Conclusion
 
-1. Login page
-2. Dashboard
-3. Student list
-4. Search result
-5. Add student form (with a validation error)
-6. Edit student
-7. `docker compose ps` showing the `web` and `db` containers running
-8. `docker images` showing the built image
-9. EC2 instance in the AWS console with its public IP
-10. The website opened at `http://<EC2-PUBLIC-IP>`
-11. GitHub repository page
-
-## 10. Cost and security notes
-
-- No domain was purchased; the EC2 public IP is used. An Elastic IP is attached, so the address
-  stays the same when the instance is stopped and started.
-- AWS usage is covered by the free-plan credits of a new account. Only the EC2 instance is used;
-  other services are left off. The instance should be stopped when not needed.
-- Secrets (database password, admin password, Flask secret key) are kept in `.env` on the server,
-  never in GitHub.
-- This is a demo system. Before real use it would need HTTPS, CSRF protection, database backups and
-  stricter access rules, and real student data should not be stored in it.
-
-## 11. Conclusion
-
-The project delivers a working, database-backed Student Management System with full CRUD and search.
-Docker makes it run the same way on a laptop and on the cloud, and AWS EC2 makes it reachable on
-the internet through a public IP.
+The SMS Portal delivers a complete, tested, containerised full-stack application: a premium dashboard, student
+records, attendance with automatic low-attendance alerts, marks with automatic grades and CGPA, reports, and a
+REST API, running in Docker on AWS EC2.

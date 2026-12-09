@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon, avatar, meter, standing_chip, attendance_chip %}
+{% block title %}{{ s.name }} · Student Management System{% endblock %}
+{% block content %}
+{% set att = row.attendance %}
+<a class="back-link" href="{{ url_for('main.list_students') }}">{{ icon('arrow-left', 16) }}All students</a>
+
+<section class="profile-head panel">
+  {{ avatar(s, 'lg') }}
+  <div class="profile-id">
+    <h1>{{ s.name }}</h1>
+    <p class="profile-meta"><span class="tabular">{{ s.roll_no }}</span><span>{{ s.program }}</span><span>Semester {{ s.semester }}</span></p>
+    <p class="profile-contact"><span>{{ icon('mail', 15) }}{{ s.email }}</span>{% if s.phone %}<span>{{ icon('phone', 15) }}{{ s.phone }}</span>{% endif %}</p>
+  </div>
+  <div class="head-actions no-print">
+    <button class="btn btn-ghost" type="button" onclick="window.print()">{{ icon('printer', 16) }}Print transcript</button>
+    <a class="btn btn-primary" href="{{ url_for('main.edit_student', student_id=s.id) }}">{{ icon('pen', 16) }}Edit</a>
+  </div>
+</section>
+
+{% if row.attendance_state[0] == 'low' %}
+<div class="banner banner-critical">{{ icon('alert', 18) }}
+  <p><strong>Attendance is {{ att.pct|pct(1) }}, below the {{ threshold|int }}% requirement.</strong>
+  The student has missed {{ att.absent }} of {{ att.total }} classes and may not be allowed to sit the final exams.</p>
+</div>
+{% elif row.standing[0] == 'probation' %}
+<div class="banner banner-warning">{{ icon('alert', 18) }}<p><strong>CGPA is {{ row.cgpa|gpa }}, below 2.00.</strong> The student is on academic probation.</p></div>
+{% endif %}
+
+<div class="grid grid-stats">
+  <section class="panel stat-ring">
+    {% set cg = row.cgpa or 0 %}
+    <svg viewBox="0 0 120 120" class="ring" role="img" aria-label="CGPA {{ row.cgpa|gpa }} out of 4.00">
+      <circle cx="60" cy="60" r="50" class="ring-track"/>
+      <circle cx="60" cy="60" r="50" class="ring-value {{ 'is-honours' if row.standing[0] == 'honours' }}" pathLength="100" stroke-dasharray="{{ (cg / 4 * 100)|round(1) }} 100"/>
+    </svg>
+    <div><span class="kpi-label">CGPA</span><span class="kpi-value">{{ row.cgpa|gpa }}<small>/ 4.00</small></span>{{ standing_chip(row.standing) }}</div>
+  </section>
+  <section class="panel stat-ring">
+    <svg viewBox="0 0 120 120" class="ring" role="img" aria-label="Attendance {{ att.pct|pct(1) }}">
+      <circle cx="60" cy="60" r="50" class="ring-track"/>
+      <circle cx="60" cy="60" r="50" class="ring-value ring-{{ row.attendance_state[0] }}" pathLength="100" stroke-dasharray="{{ (att.pct or 0)|round(1) }} 100"/>
+    </svg>
+    <div><span class="kpi-label">Attendance</span><span class="kpi-value">{{ att.pct|pct(1) }}</span>{{ attendance_chip(row.attendance_state) }}</div>
+  </section>
+  <section class="panel stat-plain">
+    <span class="kpi-label">Credits completed</span><span class="kpi-value">{{ row.credits }}</span>
+    <span class="kpi-note">{{ semester_gpas|length }} semester{{ '' if semester_gpas|length == 1 else 's' }} with results</span>
+  </section>
+  <section class="panel stat-plain">
+    <span class="kpi-label">Classes this term</span><span class="kpi-value">{{ att.total }}</span>
+    <span class="kpi-note">{{ att.present }} present, {{ att.late }} late, {{ att.absent }} absent</span>
+  </section>
+</div>
+
+<section class="panel">
+  <header class="panel-head"><div><h2>Attendance by course</h2><p class="muted">{{ term_name }} term. Late counts as attended.</p></div></header>
+  {% if course_attendance %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Course</th><th class="num">Classes</th><th>Present, late, absent</th><th class="num">Attendance</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for c, a in course_attendance %}
+        {% set st = 'low' if a.pct < threshold else 'ok' %}
+        <tr>
+          <td><strong class="tabular">{{ c.code }}</strong><small class="sub">{{ c.title }}</small></td>
+          <td class="num">{{ a.total }}</td>
+          <td>
+            <span class="segbar" role="img" aria-label="{{ a.present }} present, {{ a.late }} late, {{ a.absent }} absent">
+              {% if a.present %}<span class="seg seg-present" style="flex: {{ a.present }}" data-tip="{{ a.present }} present"></span>{% endif %}
+              {% if a.late %}<span class="seg seg-late" style="flex: {{ a.late }}" data-tip="{{ a.late }} late"></span>{% endif %}
+              {% if a.absent %}<span class="seg seg-absent" style="flex: {{ a.absent }}" data-tip="{{ a.absent }} absent"></span>{% endif %}
+            </span>
+            <small class="sub">{{ a.present }} present, {{ a.late }} late, {{ a.absent }} absent</small>
+          </td>
+          <td class="num strong">{{ a.pct|pct(1) }}</td>
+          <td>{% if st == 'low' %}<span class="chip chip-att-low">{{ icon('alert', 13) }}Below {{ threshold|int }}%</span>{% else %}<span class="chip chip-att-ok">{{ icon('check', 13) }}Eligible</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><p class="muted">No attendance has been marked for this student yet.</p>
+    <a class="btn btn-ghost" href="{{ url_for('main.mark_attendance') }}">Mark attendance</a></div>
+  {% endif %}
+</section>
+
+<section class="panel transcript">
+  <header class="panel-head"><div><h2>Transcript</h2><p class="muted">Marks, grades and GPA for each semester</p></div>
+    <span class="transcript-cgpa">CGPA <strong>{{ row.cgpa|gpa }}</strong></span></header>
+  {% for sem, results in by_semester.items() %}
+  <div class="semester-block">
+    <h3>Semester {{ sem }}<span>GPA <strong>{{ semester_gpas[sem][0]|gpa }}</strong>, {{ semester_gpas[sem][1] }} credits</span></h3>
+    <div class="table-wrap">
+      <table class="table table-compact">
+        <thead><tr><th>Code</th><th>Course</th><th class="num">Credits</th><th class="num">Marks</th><th class="num">Grade</th><th class="num">Grade points</th></tr></thead>
+        <tbody>
+          {% for r in results %}
+          <tr>
+            <td class="tabular">{{ r.course.code }}</td><td>{{ r.course.title }}</td>
+            <td class="num">{{ r.course.credit_hours }}</td><td class="num">{{ r.marks|round(1) }}</td>
+            <td class="num"><span class="grade grade-{{ r.grade[0] }}">{{ r.grade }}</span></td><td class="num">{{ '%.2f'|format(r.grade_point) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="empty-state"><p class="muted">No results yet. Marks entered for this student's courses will appear here.</p>
+    <a class="btn btn-ghost" href="{{ url_for('main.enter_results') }}">Enter marks</a></div>
+  {% endfor %}
+</section>
+
+<section class="panel danger-zone no-print">
+  <div><h2>Delete student</h2><p class="muted">Removes {{ s.name }} with all marks and attendance. This cannot be undone.</p></div>
+  <form method="post" action="{{ url_for('main.delete_student', student_id=s.id) }}" data-confirm="Delete {{ s.name }} and all of their marks and attendance?">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-danger" type="submit">{{ icon('trash', 16) }}Delete student</button>
+  </form>
+</section>
+{% endblock %}

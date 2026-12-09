@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon, avatar, standing_chip %}
+{% block title %}Results and CGPA · Student Management System{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Results and CGPA</h1><p class="muted">Ranking by CGPA{% if program %} in {{ program }}{% endif %}. CGPA is weighted by credit hours.</p></div>
+  <div class="head-actions">
+    <a class="btn btn-ghost" href="{{ url_for('main.results_report_csv', **request.args) }}">{{ icon('download', 16) }}Download CSV</a>
+    <a class="btn btn-primary" href="{{ url_for('main.enter_results') }}">{{ icon('pen', 16) }}Enter marks</a>
+  </div>
+</div>
+
+<section class="kpi-band kpi-band-4">
+  <div class="kpi"><span class="kpi-label">Average CGPA</span><span class="kpi-value">{{ avg_cgpa|gpa }}<small>/ 4.00</small></span><span class="kpi-note">{{ rows|selectattr('cgpa')|list|length }} students with results</span></div>
+  <div class="kpi"><span class="kpi-label">Highest CGPA</span><span class="kpi-value">{{ highest|gpa }}</span><span class="kpi-note">{% if rows and rows[0].cgpa %}{{ rows[0].student.name }}{% endif %}</span></div>
+  <div class="kpi"><span class="kpi-label">{{ icon('award', 15) }}Dean's list</span><span class="kpi-value">{{ deans }}</span><span class="kpi-note">CGPA 3.50 or higher</span></div>
+  <div class="kpi"><span class="kpi-label">{{ icon('alert', 15) }}On probation</span><span class="kpi-value">{{ probation }}</span><span class="kpi-note">CGPA below 2.00</span></div>
+</section>
+
+<form class="filters" method="get">
+  <select name="program" aria-label="Program">
+    <option value="">All programs</option>
+    {% for p in programs %}<option {{ 'selected' if p == program }}>{{ p }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-ghost" type="submit">Apply</button>
+  {% if program %}<a class="btn btn-text" href="{{ url_for('main.results_report') }}">Clear</a>{% endif %}
+</form>
+
+<section class="panel flush">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th class="num">Rank</th><th>Student</th><th>Program</th><th class="num">Credits</th><th class="num">CGPA</th><th>Standing</th></tr></thead>
+      <tbody>
+        {% for r in rows %}{% set s = r.student %}
+        <tr>
+          <td class="num"><span class="rank {{ 'rank-top' if loop.index <= 3 and r.cgpa }}">{{ loop.index if r.cgpa is not none else '—' }}</span></td>
+          <td><a class="person" href="{{ url_for('main.student_profile', student_id=s.id) }}">{{ avatar(s, 'sm') }}<span><strong>{{ s.name }}</strong><small class="tabular">{{ s.roll_no }}</small></span></a></td>
+          <td>{{ s.program }}<small class="sub">Semester {{ s.semester }}</small></td>
+          <td class="num">{{ r.credits }}</td>
+          <td class="num"><span class="cgpa-figure {{ 'is-honours' if r.standing[0] == 'honours' }}">{{ r.cgpa|gpa }}</span></td>
+          <td>{{ standing_chip(r.standing) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6"><div class="empty-state"><p class="muted">No students for this filter.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

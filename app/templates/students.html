@@ -1,48 +1,76 @@
 {% extends 'base.html' %}
+{% from '_icons.html' import icon, avatar, meter, standing_chip, attendance_chip %}
 {% block title %}Students · Student Management System{% endblock %}
 {% block content %}
-<header class="page-head">
+<div class="page-head">
   <div>
-    <h1>All students</h1>
-    <p class="muted">{{ students | length }} record{{ '' if students | length == 1 else 's' }}{% if q %} matching “{{ q }}”{% endif %}</p>
+    <h1>Students</h1>
+    <p class="muted">{{ total }} student{{ '' if total == 1 else 's' }}{% if q %} matching “{{ q }}”{% endif %}</p>
   </div>
-  <a href="{{ url_for('main.add_student') }}" class="btn btn-primary">+ Add student</a>
-</header>
+  <div class="head-actions">
+    <a class="btn btn-primary" href="{{ url_for('main.add_student') }}">{{ icon('plus', 16) }}Add student</a>
+  </div>
+</div>
 
-<form method="get" class="search">
-  <input type="search" name="q" value="{{ q }}" placeholder="Search by name, roll number, email or program">
-  <button type="submit" class="btn">Search</button>
-  {% if q %}<a href="{{ url_for('main.list_students') }}" class="btn btn-ghost">Clear</a>{% endif %}
+<form class="filters" method="get">
+  <label class="field-search">{{ icon('search', 16) }}<input name="q" type="search" value="{{ q }}" placeholder="Search by name, roll number, email or program" aria-label="Search students"></label>
+  <select name="program" aria-label="Program">
+    <option value="">All programs</option>
+    {% for p in programs %}<option {{ 'selected' if p == program }}>{{ p }}</option>{% endfor %}
+  </select>
+  <select name="status" aria-label="Status">
+    <option value="">Any status</option>
+    <option value="low" {{ 'selected' if status == 'low' }}>Low attendance</option>
+    <option value="honours" {{ 'selected' if status == 'honours' }}>Dean's list</option>
+    <option value="probation" {{ 'selected' if status == 'probation' }}>On probation</option>
+  </select>
+  <button class="btn btn-ghost" type="submit">Search</button>
+  {% if q or program or status %}<a class="btn btn-text" href="{{ url_for('main.list_students') }}">Clear</a>{% endif %}
 </form>
 
-<section class="card card-flush">
-  {% if students %}
+<section class="panel flush">
+  {% if rows %}
+  <div class="table-wrap">
     <table class="table">
       <thead>
-        <tr><th>Roll no.</th><th>Name</th><th>Email</th><th>Phone</th><th>Program</th><th>Sem.</th><th class="right">Actions</th></tr>
+        <tr><th>Student</th><th>Roll number</th><th>Program</th><th class="num">CGPA</th><th>Attendance</th><th>Standing</th><th></th></tr>
       </thead>
       <tbody>
-        {% for s in students %}
-          <tr>
-            <td class="mono">{{ s.roll_no }}</td>
-            <td>{{ s.name }}</td>
-            <td>{{ s.email }}</td>
-            <td>{{ s.phone or '—' }}</td>
-            <td>{{ s.program }}</td>
-            <td>{{ s.semester }}</td>
-            <td class="right actions">
-              <a href="{{ url_for('main.edit_student', student_id=s.id) }}" class="btn btn-small">Edit</a>
-              <form method="post" action="{{ url_for('main.delete_student', student_id=s.id) }}"
-                    onsubmit='return confirm({{ ("Delete " ~ s.name ~ " (" ~ s.roll_no ~ ")?") | tojson }});'>
-                <button type="submit" class="btn btn-small btn-danger">Delete</button>
-              </form>
-            </td>
-          </tr>
+        {% for r in rows %}{% set s = r.student %}
+        <tr>
+          <td>
+            <a class="person" href="{{ url_for('main.student_profile', student_id=s.id) }}">{{ avatar(s, 'sm') }}<span><strong>{{ s.name }}</strong><small>{{ s.email }}</small></span></a>
+          </td>
+          <td class="tabular">{{ s.roll_no }}</td>
+          <td>{{ s.program }}<small class="sub">Semester {{ s.semester }}</small></td>
+          <td class="num strong">{{ r.cgpa|gpa }}</td>
+          <td><span class="meter-cell">{{ meter(r.attendance.pct, r.attendance_state[0]) }}<span>{{ r.attendance.pct|pct(1) }}</span></span>
+            {% if r.attendance_state[0] == 'low' %}<small class="sub warn-text">{{ icon('alert', 12) }}Below {{ threshold|int }}%</small>{% endif %}</td>
+          <td>{{ standing_chip(r.standing) }}</td>
+          <td class="actions">
+            <a class="btn btn-sm btn-ghost" href="{{ url_for('main.student_profile', student_id=s.id) }}">View</a>
+            <a class="btn btn-sm btn-text" href="{{ url_for('main.edit_student', student_id=s.id) }}">Edit</a>
+          </td>
+        </tr>
         {% endfor %}
       </tbody>
     </table>
+  </div>
+  {% if pages > 1 %}
+  <nav class="pager" aria-label="Pages">
+    <span class="muted">Page {{ page }} of {{ pages }}</span>
+    <span>
+      {% if page > 1 %}<a class="btn btn-sm btn-ghost" href="{{ url_for('main.list_students', q=q, program=program, status=status, page=page-1) }}">Previous</a>{% endif %}
+      {% if page < pages %}<a class="btn btn-sm btn-ghost" href="{{ url_for('main.list_students', q=q, program=program, status=status, page=page+1) }}">Next</a>{% endif %}
+    </span>
+  </nav>
+  {% endif %}
   {% else %}
-    <p class="empty">{% if q %}No student matches “{{ q }}”.{% else %}No students yet.{% endif %}</p>
+  <div class="empty-state">
+    <p><strong>No students found.</strong></p>
+    <p class="muted">{% if q or program or status %}Try a different search or clear the filters.{% else %}Add the first student to get started.{% endif %}</p>
+    <a class="btn btn-primary" href="{{ url_for('main.add_student') }}">{{ icon('plus', 16) }}Add student</a>
+  </div>
   {% endif %}
 </section>
 {% endblock %}

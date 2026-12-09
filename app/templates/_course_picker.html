@@ -1,0 +1,9 @@
+{# Course dropdown grouped by program. Expects: courses, course #}
+<select name="course_id" required aria-label="Course">
+  <option value="">Choose a course</option>
+  {% for program, items in courses|groupby('program') %}
+  <optgroup label="{{ program }}">
+    {% for c in items %}<option value="{{ c.id }}" {{ 'selected' if course and course.id == c.id }}>{{ c.code }} {{ c.title }} (semester {{ c.semester }})</option>{% endfor %}
+  </optgroup>
+  {% endfor %}
+</select>

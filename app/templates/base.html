@@ -1,34 +1,66 @@
+{% from '_icons.html' import icon, crest %}
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{% block title %}Student Management System{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 2.5l14 5v11c0 8.6-5.8 15.4-14 18.5C11.8 33.9 6 27.1 6 18.5v-11z' fill='%2313224B' stroke='%23C9A04E' stroke-width='2'/%3E%3C/svg%3E">
 </head>
 <body>
 {% if session.get('admin') %}
-  <div class="layout">
-    <aside class="sidebar">
-      <div class="brand">
-        <span class="brand-mark">SMS</span>
-        <span class="brand-name">Student<br>Management</span>
+{% set ep = request.endpoint or '' %}
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('main.dashboard') }}">
+      {{ crest(38) }}
+      <span><strong>SMS Portal</strong><small>Student Management System</small></span>
+    </a>
+    <nav aria-label="Main">
+      <a href="{{ url_for('main.dashboard') }}" class="{{ 'active' if ep == 'main.dashboard' }}">{{ icon('dashboard') }}Overview</a>
+      <a href="{{ url_for('main.list_students') }}" class="{{ 'active' if ep in ['main.list_students', 'main.student_profile', 'main.add_student', 'main.edit_student'] }}">{{ icon('students') }}Students</a>
+      <p class="nav-group">Attendance</p>
+      <a href="{{ url_for('main.mark_attendance') }}" class="{{ 'active' if ep == 'main.mark_attendance' }}">{{ icon('calendar') }}Mark attendance</a>
+      <a href="{{ url_for('main.attendance_report') }}" class="{{ 'active' if ep == 'main.attendance_report' }}">{{ icon('report') }}Attendance report
+        {% if alert_count() %}<span class="nav-badge" title="Students below {{ threshold|int }}%">{{ alert_count() }}</span>{% endif %}</a>
+      <p class="nav-group">Results</p>
+      <a href="{{ url_for('main.enter_results') }}" class="{{ 'active' if ep == 'main.enter_results' }}">{{ icon('pen') }}Enter marks</a>
+      <a href="{{ url_for('main.results_report') }}" class="{{ 'active' if ep == 'main.results_report' }}">{{ icon('award') }}Results and CGPA</a>
+      <a href="{{ url_for('main.list_courses') }}" class="{{ 'active' if ep in ['main.list_courses', 'main.add_course', 'main.edit_course'] }}">{{ icon('book') }}Courses</a>
+    </nav>
+    <div class="sidebar-foot">
+      <span class="term">{{ term_name }} term</span>
+      <a href="{{ url_for('main.logout') }}" class="logout">{{ icon('logout', 16) }}Log out</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <form class="top-search" action="{{ url_for('main.list_students') }}" role="search">
+        {{ icon('search', 17) }}
+        <input name="q" type="search" placeholder="Find a student by name or roll number" aria-label="Find a student" value="{{ request.args.get('q', '') if ep == 'main.list_students' else '' }}">
+      </form>
+      <div class="top-actions">
+        <a class="bell {{ 'has-alerts' if alert_count() }}" href="{{ url_for('main.attendance_report', only='low') }}" title="Low attendance alerts">
+          {{ icon('bell', 19) }}{% if alert_count() %}<span>{{ alert_count() }}</span>{% endif %}
+        </a>
+        <span class="user"><span class="user-avatar">{{ session.get('admin')[:1]|upper }}</span><span><strong>{{ session.get('admin') }}</strong><small>Academic office</small></span></span>
       </div>
-      <nav>
-        <a href="{{ url_for('main.dashboard') }}" class="{{ 'active' if request.endpoint == 'main.dashboard' }}">Dashboard</a>
-        <a href="{{ url_for('main.list_students') }}" class="{{ 'active' if request.endpoint in ['main.list_students', 'main.edit_student'] }}">All Students</a>
-        <a href="{{ url_for('main.add_student') }}" class="{{ 'active' if request.endpoint == 'main.add_student' }}">Add Student</a>
-      </nav>
-      <div class="sidebar-foot">
-        <span>Signed in as <strong>{{ session.get('admin') }}</strong></span>
-        <a href="{{ url_for('main.logout') }}" class="logout">Log out</a>
-      </div>
-    </aside>
+    </header>
     <main class="content">
       {% include '_flash.html' %}
       {% block content %}{% endblock %}
     </main>
   </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
 {% else %}
   {% block public %}{% endblock %}
 {% endif %}

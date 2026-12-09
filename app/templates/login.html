@@ -1,24 +1,36 @@
 {% extends 'base.html' %}
+{% from '_icons.html' import icon, crest %}
 {% block title %}Admin Login · Student Management System{% endblock %}
 {% block public %}
 <div class="login-page">
-  <div class="login-card">
-    <div class="brand brand-dark">
-      <span class="brand-mark">SMS</span>
-      <span class="brand-name">Student<br>Management</span>
+  <section class="login-side">
+    <div class="login-brand">{{ crest(46) }}<span><strong>SMS Portal</strong><small>Student Management System</small></span></div>
+    <div class="login-pitch">
+      <h2>Attendance, results and CGPA for every student, in one place.</h2>
+      <ul>
+        <li>{{ icon('calendar', 18) }}Mark a class in under a minute and see who is falling below {{ threshold|int }}%.</li>
+        <li>{{ icon('award', 18) }}Enter marks once. Grades, semester GPA and CGPA update by themselves.</li>
+        <li>{{ icon('report', 18) }}Download attendance and results reports as spreadsheets.</li>
+      </ul>
     </div>
-    <h1>Admin login</h1>
-    <p class="muted">Sign in to manage student records.</p>
-    {% include '_flash.html' %}
-    <form method="post" class="form">
-      <label>Username
-        <input name="username" autocomplete="username" required autofocus>
-      </label>
-      <label>Password
-        <input name="password" type="password" autocomplete="current-password" required>
-      </label>
-      <button type="submit" class="btn btn-primary btn-block">Log in</button>
-    </form>
-  </div>
+    <p class="login-foot">{{ term_name }} term</p>
+  </section>
+  <section class="login-main">
+    <div class="login-card">
+      <h1>Admin login</h1>
+      <p class="muted">Sign in to manage student records.</p>
+      {% include '_flash.html' %}
+      <form method="post" class="form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Username
+          <input name="username" autocomplete="username" required autofocus>
+        </label>
+        <label>Password
+          <input name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <button type="submit" class="btn btn-primary btn-block">Log in</button>
+      </form>
+    </div>
+  </section>
 </div>
 {% endblock %}

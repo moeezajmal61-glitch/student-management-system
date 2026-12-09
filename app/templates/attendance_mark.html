@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon, avatar, meter %}
+{% block title %}Mark Attendance · Student Management System{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Mark attendance</h1><p class="muted">Choose a course and a date, then mark each student. Everyone starts as present.</p></div>
+  <div class="head-actions"><a class="btn btn-ghost" href="{{ url_for('main.attendance_report') }}">{{ icon('report', 16) }}Attendance report</a></div>
+</div>
+
+<form class="filters picker" method="get">
+  {% include '_course_picker.html' %}
+  <input type="date" name="date" value="{{ day.isoformat() }}" aria-label="Class date" required>
+  <button class="btn btn-primary" type="submit">Open sheet</button>
+</form>
+
+{% if course %}
+<section class="panel flush">
+  <header class="panel-head padded">
+    <div>
+      <h2>{{ course.code }} {{ course.title }}</h2>
+      <p class="muted">{{ course.program }}, semester {{ course.semester }}, {{ course.credit_hours }} credit hours. Class on {{ day.strftime('%A %d %B %Y') }}.</p>
+    </div>
+    {% if roster %}<div class="sheet-tally" data-tally><span><b data-count="present">0</b> present</span><span><b data-count="late">0</b> late</span><span><b data-count="absent">0</b> absent</span></div>{% endif %}
+  </header>
+  {% if roster %}
+  <form method="post" id="attendance-sheet" data-api="{{ url_for('api.save_attendance') }}" data-course="{{ course.id }}" data-date="{{ day.isoformat() }}" data-threshold="{{ threshold }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="course_id" value="{{ course.id }}">
+    <input type="hidden" name="date" value="{{ day.isoformat() }}">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Student</th><th>Attendance in this course so far</th><th>Today</th></tr></thead>
+        <tbody>
+        {% for s in roster %}
+          {% set chosen = current.get(s.id, 'present') %}
+          {% set so_far = summaries.get(s.id) %}
+          <tr>
+            <td><span class="person">{{ avatar(s, 'sm') }}<span><strong>{{ s.name }}</strong><small class="tabular">{{ s.roll_no }}</small></span></span></td>
+            <td data-sofar="{{ s.id }}">
+              {% if so_far %}<span class="meter-cell">{{ meter(so_far.pct, 'low' if so_far.pct < threshold else 'ok') }}<span>{{ so_far.pct|pct(1) }}</span></span><small class="sub">{{ so_far.attended }} of {{ so_far.total }} classes</small>
+              {% else %}<span class="muted">First class</span>{% endif %}
+            </td>
+            <td>
+              <div class="status-toggle" role="radiogroup" aria-label="Attendance for {{ s.name }}">
+                {% for value, label, ic in [('present', 'Present', 'check'), ('late', 'Late', 'clock'), ('absent', 'Absent', 'x')] %}
+                <label class="st st-{{ value }}"><input type="radio" name="status_{{ s.id }}" value="{{ value }}" {{ 'checked' if chosen == value }}>{{ icon(ic, 14) }}{{ label }}</label>
+                {% endfor %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <footer class="sheet-foot">
+      <button class="btn btn-text" type="button" data-all="present">Mark everyone present</button>
+      <span class="muted">{{ roster|length }} student{{ '' if roster|length == 1 else 's' }}{% if current %}, already saved for this date{% endif %}</span>
+      <button class="btn btn-primary" type="submit">{{ icon('check', 16) }}Save attendance</button>
+    </footer>
+  </form>
+  {% else %}
+  <div class="empty-state"><p><strong>No students take this course right now.</strong></p>
+    <p class="muted">Students of {{ course.program }} in semester {{ course.semester }} appear here. Add one, or pick another course.</p></div>
+  {% endif %}
+</section>
+{% else %}
+<section class="panel">
+  <div class="empty-state"><p><strong>Pick a course to open its attendance sheet.</strong></p>
+    <p class="muted">Today's date is filled in. Change it to mark or correct an earlier class.</p></div>
+</section>
+{% endif %}
+{% endblock %}

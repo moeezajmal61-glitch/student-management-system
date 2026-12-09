@@ -9,7 +9,7 @@ def test_health_endpoint(client):
 
 
 def test_pages_require_login(client):
-    for url in ["/dashboard", "/students", "/students/new"]:
+    for url in ["/dashboard", "/students", "/students/new", "/attendance", "/attendance/report", "/results", "/results/report", "/courses"]:
         res = client.get(url)
         assert res.status_code == 302
         assert "/login" in res.headers["Location"]

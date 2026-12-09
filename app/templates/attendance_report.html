@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon, avatar, meter, attendance_chip %}
+{% block title %}Attendance Report · Student Management System{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Attendance report</h1>
+    <p class="muted">{{ rows|length }} student{{ '' if rows|length == 1 else 's' }}{% if course %} in {{ course.code }}{% elif program %} in {{ program }}{% endif %}, lowest attendance first. Late counts as attended.</p></div>
+  <div class="head-actions">
+    <a class="btn btn-ghost" href="{{ url_for('main.attendance_report_csv', **request.args) }}">{{ icon('download', 16) }}Download CSV</a>
+    <a class="btn btn-primary" href="{{ url_for('main.mark_attendance') }}">{{ icon('calendar', 16) }}Mark attendance</a>
+  </div>
+</div>
+
+<form class="filters" method="get">
+  <select name="program" aria-label="Program">
+    <option value="">All programs</option>
+    {% for p in programs %}<option {{ 'selected' if p == program }}>{{ p }}</option>{% endfor %}
+  </select>
+  <select name="course_id" aria-label="Course">
+    <option value="">All courses</option>
+    {% for prog, items in courses|groupby('program') %}<optgroup label="{{ prog }}">
+      {% for c in items %}<option value="{{ c.id }}" {{ 'selected' if course and course.id == c.id }}>{{ c.code }} {{ c.title }}</option>{% endfor %}
+    </optgroup>{% endfor %}
+  </select>
+  <label class="check"><input type="checkbox" name="only" value="low" {{ 'checked' if only_low }}>Only below {{ threshold|int }}%</label>
+  <button class="btn btn-ghost" type="submit">Apply</button>
+  {% if program or course or only_low %}<a class="btn btn-text" href="{{ url_for('main.attendance_report') }}">Clear</a>{% endif %}
+</form>
+
+{% if low_total %}
+<div class="banner banner-critical">{{ icon('alert', 18) }}
+  <p><strong>{{ low_total }} student{{ '' if low_total == 1 else 's' }} below {{ threshold|int }}%.</strong> Students under the requirement may not be allowed to sit the final exams. Contact them or their advisors.</p>
+</div>
+{% endif %}
+
+<section class="panel flush">
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Student</th><th>Program</th><th class="num">Classes</th><th class="num">Present</th><th class="num">Late</th><th class="num">Absent</th><th>Attendance</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for r in rows %}{% set s = r.student %}
+        <tr class="{{ 'row-alert' if r.state[0] == 'low' }}">
+          <td><a class="person" href="{{ url_for('main.student_profile', student_id=s.id) }}">{{ avatar(s, 'sm') }}<span><strong>{{ s.name }}</strong><small class="tabular">{{ s.roll_no }}</small></span></a></td>
+          <td>{{ s.program }}<small class="sub">Semester {{ s.semester }}</small></td>
+          <td class="num">{{ r.a.total }}</td>
+          <td class="num">{{ r.a.present }}</td>
+          <td class="num">{{ r.a.late }}</td>
+          <td class="num">{{ r.a.absent }}</td>
+          <td><span class="meter-cell">{{ meter(r.a.pct, r.state[0]) }}<span class="strong">{{ r.a.pct|pct(1) }}</span></span></td>
+          <td>{{ attendance_chip(r.state) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><p><strong>Nothing to show.</strong></p>
+    <p class="muted">{% if only_low %}No student is below {{ threshold|int }}% for these filters.{% else %}No attendance has been marked for these filters yet.{% endif %}</p></div>
+  {% endif %}
+</section>
+{% endblock %}

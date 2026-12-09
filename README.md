@@ -1,7 +1,8 @@
-# Student Management System
+# Student Management System (SMS Portal)
 
-A dynamic web application where an admin manages student records: **add, list, search, edit and delete**.
-Built with **Flask (Python)** and a **PostgreSQL** database, packaged with **Docker**, and deployed on **AWS EC2**.
+A full-stack student management portal for a university academic office: **students, courses, attendance,
+low-attendance alerts, marks, grades, semester GPA and CGPA**, with a live analytics dashboard and a REST API.
+Built with **Flask (Python)** and **PostgreSQL**, packaged with **Docker**, and deployed on **AWS EC2**.
 
 | | |
 |---|---|
@@ -11,61 +12,85 @@ Built with **Flask (Python)** and a **PostgreSQL** database, packaged with **Doc
 
 ## Features
 
-- Admin login and logout (all pages are protected)
-- Dashboard: total students, number of programs, recently added students, students per program
-- Add a student with validation (required fields, valid email, semester 1–8, unique roll number and email)
-- List all students and search by name, roll number, email or program
-- Edit and delete a student
-- `/health` endpoint, used by the Docker health check
+**Dashboard.** Total students, average CGPA, average attendance and the number of low-attendance students;
+attendance trend chart with the 75% requirement line; CGPA distribution; students per program; top performers;
+low-attendance alerts; program overview table. The charts are drawn in the browser from the REST API.
+
+**Students.** Add, edit, delete, search and filter (program, low attendance, Dean's list, probation), with
+pagination. Each student has a profile: CGPA ring, attendance ring, attendance per course, a full transcript
+with semester GPA, and a print-ready transcript.
+
+**Attendance.** Mark a class in one sheet (present / late / absent, everyone starts as present). The sheet saves
+through the REST API and updates each student's percentage live. Attendance report with filters and CSV export.
+**Low-attendance alerts**: any student below 75% (configurable) is flagged on the dashboard, the bell in the top
+bar, the students list, the profile and the report.
+
+**Results and CGPA.** Enter marks out of 100 per course; grade and grade points are previewed as you type.
+CGPA = Σ(grade points × credit hours) ÷ Σ credit hours on the 4.00 scale. Ranking with Dean's list (≥ 3.50) and
+probation (< 2.00), average and highest CGPA, CSV export.
+
+**Courses.** Each course belongs to a program and semester; current-semester students attend it, and students in
+that semester or later receive marks for it.
+
+**Engineering.** REST API (`/api/v1`), CSRF protection on every form and API write, hashed admin password,
+security headers, 404/400/500 pages, request logging, health check, 28 automated tests that run inside the
+Docker build.
 
 ## Tech stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | HTML, CSS (Jinja2 templates rendered by Flask) |
-| Backend | Python 3.12, Flask 3, Flask-SQLAlchemy |
-| Database | PostgreSQL 16 in a Docker container (SQLite for local development and tests) |
-| Containers | Docker (Dockerfile) + Docker Compose (web + db) |
-| Cloud | AWS EC2 (Ubuntu 24.04), opened by its public IP |
+| Frontend | HTML5, CSS3, vanilla JavaScript (fetch API, SVG charts), Jinja2 templates |
+| Backend | Python 3.12, Flask 3, REST API (JSON), service layer for CGPA and attendance |
+| Database | PostgreSQL 16 via Flask-SQLAlchemy (ORM); SQLite for local development and tests |
+| Containers | Docker multi-stage build (tests must pass) + Docker Compose (web + db) |
+| Cloud | AWS EC2 (Ubuntu 24.04, t3.small, Elastic IP), opened by its public IP |
 | Source control | Git + GitHub |
-| Tests | pytest (11 tests) |
+| Tests | pytest (28 tests) |
+
+## REST API
+
+All endpoints need the admin session; writes also need the `X-CSRF-Token` header.
+
+| Method | Endpoint | Returns |
+|---|---|---|
+| GET | `/api/v1/dashboard` | KPIs, attendance trend, CGPA bands, programs, top performers, alerts |
+| GET | `/api/v1/students?q=&program=` | Students with CGPA, credits, attendance and status |
+| GET | `/api/v1/students/<id>` | One student with results, semester GPA and attendance per course |
+| GET | `/api/v1/alerts` | Students below the attendance requirement |
+| GET | `/api/v1/courses` | All courses |
+| POST | `/api/v1/attendance` | Saves a class: `{"course_id", "date", "records": [{"student_id", "status"}]}` |
 
 ## Project structure
 
 ```
 student-management-system/
 ├── app/
-│   ├── __init__.py        # app factory, configuration, database setup
-│   ├── models.py          # Student model (database table)
-│   ├── routes.py          # login, dashboard, add/edit/delete, search, /health
-│   ├── templates/         # HTML pages
-│   └── static/style.css   # styling
-├── tests/                 # pytest test suite
+│   ├── __init__.py        # app factory, config, CSRF, security headers, error pages
+│   ├── models.py          # Student, Course, Result, Attendance + grading scale
+│   ├── services.py        # business logic: CGPA, attendance %, alerts, dashboard figures
+│   ├── routes.py          # pages: login, dashboard, students, courses, attendance, results, reports
+│   ├── api.py             # REST API (JSON) used by the dashboard and the attendance sheet
+│   ├── filters.py         # number formatting for templates
+│   ├── templates/         # Jinja2 pages
+│   └── static/            # style.css (design system) and app.js (charts, live sheet)
+├── tests/                 # 28 pytest tests
 ├── deploy/ec2-setup.sh    # one-time EC2 setup: installs Docker and starts the app
-├── docs/DOCUMENTATION.md  # full project documentation
-├── Dockerfile             # how the app image is built
-├── docker-compose.yml     # runs the web and database containers together
-├── seed.py                # adds sample (fictional) students for the demo
-├── wsgi.py                # entry point
-└── requirements*.txt      # Python dependencies
+├── docs/                  # documentation and screenshots
+├── Dockerfile             # multi-stage: base -> test -> runtime
+├── docker-compose.yml     # web + PostgreSQL with a persistent volume
+├── seed.py                # fictional demo data (24 students, courses, marks, 6 weeks of attendance)
+└── wsgi.py                # entry point
 ```
 
 ## Run with Docker (recommended)
 
 ```bash
-docker compose up -d --build              # build the image and start web + db
-docker compose ps                         # both containers should be running
-docker compose exec web python seed.py    # optional: add sample students
+docker compose up -d --build                      # tests run during the build; then web + db start
+docker compose exec web python seed.py --reset    # optional: fictional demo data
 ```
 
 Open `http://localhost` and log in with `admin` / `admin123`.
-
-```bash
-docker compose logs -f web                # view app logs
-docker compose down                       # stop (data stays in the db_data volume)
-```
-
-Run the tests inside Docker: `docker build --target test .`
 
 ## Run without Docker
 
@@ -73,28 +98,25 @@ Run the tests inside Docker: `docker build --target test .`
 python -m venv .venv
 .venv\Scripts\activate                    # Windows   (Linux/Mac: source .venv/bin/activate)
 pip install -r requirements.txt -r requirements-dev.txt
-python -m pytest -q                       # run the tests
-python seed.py                            # optional: sample students
+python -m pytest -q                       # 28 tests
+python seed.py --reset                    # demo data
 python wsgi.py                            # open http://localhost:5000
 ```
 
 ## Deploy on AWS EC2
 
-1. Launch an **Ubuntu 24.04** instance (t3.micro or t3.small) with a key pair.
-2. Security group inbound rules: **22** (SSH, your IP) and **80** (HTTP, anywhere).
-3. Connect (EC2 Instance Connect or SSH) and run:
+1. Launch an **Ubuntu 24.04** instance (t3.small) with a key pair and attach an **Elastic IP**.
+2. Security group inbound rules: **22** (SSH, your IP only) and **80** (HTTP, anywhere).
+3. On the server:
    ```bash
    git clone https://github.com/<user>/student-management-system.git
    bash student-management-system/deploy/ec2-setup.sh https://github.com/<user>/student-management-system.git
    ```
-4. The script prints the website URL (`http://<EC2-PUBLIC-IP>`) and the admin password.
+4. The script prints the website URL and the admin password.
 
 Update after a code change: `cd ~/student-management-system && git pull && sudo docker compose up -d --build`
 
-> The public IP changes when the instance is stopped and started, unless an **Elastic IP** is attached.
-> Stop the instance when it is not needed, to save credits.
-
 ## Security notes
 
-This is a university demo, not a production system. Before real use: HTTPS with a domain, CSRF protection,
-database backups, and SSH restricted to known IPs. Do not store real student data.
+University demo with fictional data. Before real use: HTTPS with a domain, regular database backups, and
+real student data handled under the institution's privacy rules.

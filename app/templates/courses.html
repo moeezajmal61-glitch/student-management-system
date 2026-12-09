@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% block title %}Courses · Student Management System{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Courses</h1><p class="muted">{{ courses|length }} course{{ '' if courses|length == 1 else 's' }}. Each course belongs to one program and semester.</p></div>
+  <div class="head-actions"><a class="btn btn-primary" href="{{ url_for('main.add_course') }}">{{ icon('plus', 16) }}Add course</a></div>
+</div>
+
+<form class="filters" method="get">
+  <select name="program" aria-label="Program">
+    <option value="">All programs</option>
+    {% for p in programs %}<option {{ 'selected' if p == program }}>{{ p }}</option>{% endfor %}
+  </select>
+  <select name="semester" aria-label="Semester">
+    <option value="">All semesters</option>
+    {% for n in range(1, 9) %}<option value="{{ n }}" {{ 'selected' if semester == n }}>Semester {{ n }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-ghost" type="submit">Filter</button>
+  {% if program or semester %}<a class="btn btn-text" href="{{ url_for('main.list_courses') }}">Clear</a>{% endif %}
+</form>
+
+<section class="panel flush">
+  {% if courses %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Code</th><th>Title</th><th>Program</th><th class="num">Semester</th><th class="num">Credit hours</th><th></th></tr></thead>
+      <tbody>
+        {% for c in courses %}
+        <tr>
+          <td class="tabular strong">{{ c.code }}</td>
+          <td>{{ c.title }}</td>
+          <td>{{ c.program }}</td>
+          <td class="num">{{ c.semester }}</td>
+          <td class="num">{{ c.credit_hours }}</td>
+          <td class="actions">
+            <a class="btn btn-sm btn-ghost" href="{{ url_for('main.mark_attendance', course_id=c.id) }}">Attendance</a>
+            <a class="btn btn-sm btn-ghost" href="{{ url_for('main.enter_results', course_id=c.id) }}">Marks</a>
+            <a class="btn btn-sm btn-text" href="{{ url_for('main.edit_course', course_id=c.id) }}">Edit</a>
+            <form method="post" action="{{ url_for('main.delete_course', course_id=c.id) }}" data-confirm="Delete {{ c.code }} with all of its marks and attendance?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-text danger" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><p><strong>No courses yet.</strong></p><p class="muted">Add a course to start marking attendance and entering marks.</p>
+    <a class="btn btn-primary" href="{{ url_for('main.add_course') }}">{{ icon('plus', 16) }}Add course</a></div>
+  {% endif %}
+</section>
+{% endblock %}
