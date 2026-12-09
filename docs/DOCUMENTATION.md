@@ -62,7 +62,7 @@ set by the `ATTENDANCE_THRESHOLD` environment variable).
 | Containers | Docker, Docker Compose | Same environment everywhere; one command starts the app and the database |
 | Cloud | AWS EC2 (Ubuntu 24.04, t3.small, Elastic IP) | Hosts the containers on a fixed public IP |
 | Version control | Git, GitHub | History of every change; the server pulls the code from GitHub |
-| Testing | pytest (28 tests) | Run locally and inside the Docker build |
+| Testing | pytest (29 tests) | Run locally and inside the Docker build |
 
 ## 6. Architecture
 
@@ -115,10 +115,10 @@ error message.
 
 ## 10. Testing
 
-28 automated tests: login and logout, protected pages, add / edit / delete / search, validation, duplicate
+29 automated tests: login and logout, protected pages, add / edit / delete / search, validation, duplicate
 roll numbers, the grading scale, credit-weighted CGPA, attendance percentage, low-attendance alerts on the
 dashboard and API, marking attendance by form and by API, CSRF rejection, entering marks and out-of-range marks,
-course CRUD, cascading deletes, CSV reports, the demo seed, security headers and the 404 page. The Docker build
+course CRUD, cascading deletes, CSV reports, the demo seed (including that it leaves hand-added students alone), security headers and the 404 page. The Docker build
 runs them in its test stage, so an image with a failing test is never produced.
 
 ## 11. Deployment on AWS EC2

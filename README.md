@@ -33,7 +33,7 @@ probation (< 2.00), average and highest CGPA, CSV export.
 that semester or later receive marks for it.
 
 **Engineering.** REST API (`/api/v1`), CSRF protection on every form and API write, hashed admin password,
-security headers, 404/400/500 pages, request logging, health check, 28 automated tests that run inside the
+security headers, 404/400/500 pages, request logging, health check, 29 automated tests that run inside the
 Docker build.
 
 ## Tech stack
@@ -46,7 +46,7 @@ Docker build.
 | Containers | Docker multi-stage build (tests must pass) + Docker Compose (web + db) |
 | Cloud | AWS EC2 (Ubuntu 24.04, t3.small, Elastic IP), opened by its public IP |
 | Source control | Git + GitHub |
-| Tests | pytest (28 tests) |
+| Tests | pytest (29 tests) |
 
 ## REST API
 
@@ -74,7 +74,7 @@ student-management-system/
 │   ├── filters.py         # number formatting for templates
 │   ├── templates/         # Jinja2 pages
 │   └── static/            # style.css (design system) and app.js (charts, live sheet)
-├── tests/                 # 28 pytest tests
+├── tests/                 # 29 pytest tests
 ├── deploy/ec2-setup.sh    # one-time EC2 setup: installs Docker and starts the app
 ├── docs/                  # documentation and screenshots
 ├── Dockerfile             # multi-stage: base -> test -> runtime
@@ -98,7 +98,7 @@ Open `http://localhost` and log in with `admin` / `admin123`.
 python -m venv .venv
 .venv\Scripts\activate                    # Windows   (Linux/Mac: source .venv/bin/activate)
 pip install -r requirements.txt -r requirements-dev.txt
-python -m pytest -q                       # 28 tests
+python -m pytest -q                       # 29 tests
 python seed.py --reset                    # demo data
 python wsgi.py                            # open http://localhost:5000
 ```
